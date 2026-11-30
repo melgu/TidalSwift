@@ -103,6 +103,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
 @Observable
 final class TidalSwiftAppModel {
+	/// UserDefaults key for whether the app checks for updates on launch, on unless turned off in the app menu
+	static let checksForUpdatesAutomaticallyKey = "checksForUpdatesAutomatically"
+	
 	@ObservationIgnored private let updateNotification = UpdateNotification(feedUrl: URL(string: "https://www.melvin-gundlach.de/apps/app-feeds/TidalSwift.json")!)
 	
 	let session: Session
@@ -200,7 +203,9 @@ final class TidalSwiftAppModel {
 		registerTerminationBehavior()
 		registerCloseLastWindowBehavior()
 		
-		updateCheck(showNoUpdatesAlert: false)
+		if UserDefaults.standard.object(forKey: Self.checksForUpdatesAutomaticallyKey) as? Bool ?? true {
+			updateCheck(showNoUpdatesAlert: false)
+		}
 		#endif
 		
 		Task {
@@ -773,6 +778,7 @@ final class TidalSwiftAppModel {
 private struct TidalSwiftCommands: Commands {
 	let appModel: TidalSwiftAppModel
 	@FocusedValue(\.searchFieldFocus) private var searchFieldFocus
+	@AppStorage(TidalSwiftAppModel.checksForUpdatesAutomaticallyKey) private var checksForUpdatesAutomatically = true
 	
 	/// Only the Hi-Res login gets Max and the Low qualities, so without it they stay visible, but disabled
 	@ViewBuilder
@@ -793,6 +799,7 @@ private struct TidalSwiftCommands: Commands {
 			Button("Check for Updates") {
 				appModel.checkForUpdates()
 			}
+			Toggle("Check for Updates Automatically", isOn: $checksForUpdatesAutomatically)
 			Button("Changelog") {
 				appModel.showChangelog()
 			}
