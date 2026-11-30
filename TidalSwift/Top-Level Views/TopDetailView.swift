@@ -171,7 +171,7 @@ private struct DetailView: View {
 					}
 					
 					// Favorites
-					else if viewType == .favoritePlaylists {
+					else if viewType == .favoritePlaylists || viewType == .playlistFolder {
 						FavoritePlaylists(session: session, player: player)
 					} else if viewType == .favoriteAlbums {
 						FavoriteAlbums(session: session, player: player)

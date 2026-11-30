@@ -32,12 +32,29 @@ struct ReverseButton: View {
 	}
 }
 
+/// The favorite playlists at the root or in a folder
 struct FavoritePlaylists: View {
 	let session: Session
 	let player: Player
 	
 	@Environment(ViewState.self) private var viewState
 	@Environment(SortingState.self) private var sortingState
+	@Environment(PlaylistEditingValues.self) private var playlistEditingValues
+	
+	/// Nil at the root
+	private var folder: PlaylistFolder? {
+		viewState.stack.last?.viewType == .playlistFolder ? viewState.stack.last?.folder : nil
+	}
+	
+	/// Nil if the folders couldn't be loaded
+	private var folderItems: [PlaylistFolderItem]? {
+		viewState.stack.last?.folderItems
+	}
+	
+	/// In a folder always, at the root if chosen
+	private var showsFolders: Bool {
+		folderItems != nil && (folder != nil || sortingState.favoritePlaylistShowsFolders)
+	}
 	
 	var body: some View {
 		@Bindable var sortingState = sortingState
@@ -45,9 +62,7 @@ struct FavoritePlaylists: View {
 		ScrollView {
 			VStack(alignment: .leading) {
 				HStack {
-					Text("Favorite Playlists")
-						.font(.largeTitle)
-						.lineLimit(1)
+					title
 					Spacer()
 					LoadingSpinner()
 					Picker(selection: $sortingState.favoritePlaylistSorting, label: Spacer(minLength: 0)) {
@@ -64,17 +79,94 @@ struct FavoritePlaylists: View {
 					.frame(width: PICKERWIDTH)
 					ReverseButton(reversed: $sortingState.favoritePlaylistReversed)
 				}
-				if let playlists = viewState.stack.last?.playlists {
-					HStack {
-						Text("\(playlists.count) \(playlists.count == 1 ? "Playlist" : "Playlists")")
-						Spacer()
-					}
-					PlaylistGrid(playlists: playlists.sortedPlaylists(by: sortingState.favoritePlaylistSorting).reversed(sortingState.favoritePlaylistReversed), session: session, player: player)
+				if let folderItems, showsFolders {
+					let folders = folderItems.folders(in: folder?.id)
+					let playlists = folderItems.playlists(in: folder?.id)
+					toolbar(count: countText(folders: folders.count, playlists: playlists.count))
+					PlaylistGrid(folders: folders, playlists: sorted(playlists), session: session, player: player)
+				} else if let playlists = viewState.stack.last?.playlists {
+					toolbar(count: countText(folders: 0, playlists: playlists.count))
+					PlaylistGrid(playlists: sorted(playlists), session: session, player: player)
 				}
 				Spacer(minLength: 0)
 			}
 			.padding()
 		}
+	}
+	
+	/// The folder's path, whose levels go back to them
+	@ViewBuilder private var title: some View {
+		if let folder {
+			HStack(spacing: 6) {
+				Button {
+					viewState.show(folder: nil)
+				} label: {
+					Text("Favorite Playlists")
+						.foregroundStyle(.secondary)
+				}
+				.buttonStyle(.plain)
+				ForEach(folderItems?.path(to: folder.id).dropLast() ?? []) { parent in
+					Text("›")
+						.foregroundStyle(.secondary)
+					Button {
+						viewState.show(folder: parent)
+					} label: {
+						Text(parent.name)
+							.foregroundStyle(.secondary)
+					}
+					.buttonStyle(.plain)
+				}
+				Text("›")
+					.foregroundStyle(.secondary)
+				Text(folder.name)
+			}
+			.font(.largeTitle)
+			.lineLimit(1)
+		} else {
+			Text("Favorite Playlists")
+				.font(.largeTitle)
+				.lineLimit(1)
+		}
+	}
+	
+	private func toolbar(count: String) -> some View {
+		@Bindable var sortingState = sortingState
+		return HStack {
+			Text(count)
+			Spacer()
+			if folder == nil && folderItems != nil {
+				Picker(selection: $sortingState.favoritePlaylistShowsFolders, label: Spacer(minLength: 0)) {
+					Text("Folders").tag(true)
+					Text("All").tag(false)
+				}
+				.pickerStyle(SegmentedPickerStyle())
+				.fixedSize()
+			}
+			if folderItems != nil {
+				Button {
+					playlistEditingValues.folderSheet = .newFolder(parentId: showsFolders ? folder?.id : nil, moving: nil)
+				} label: {
+					Text("New Folder …")
+				}
+			}
+			Button {
+				playlistEditingValues.folderSheet = .newPlaylist(folderId: showsFolders ? folder?.id : nil)
+			} label: {
+				Text("New Playlist …")
+			}
+		}
+	}
+	
+	private func countText(folders: Int, playlists: Int) -> String {
+		let playlistText = "\(playlists) \(playlists == 1 ? "Playlist" : "Playlists")"
+		guard folders > 0 else {
+			return playlistText
+		}
+		return "\(folders) \(folders == 1 ? "Folder" : "Folders"), \(playlistText)"
+	}
+	
+	private func sorted(_ playlists: [Playlist]) -> [Playlist] {
+		playlists.sortedPlaylists(by: sortingState.favoritePlaylistSorting).reversed(sortingState.favoritePlaylistReversed)
 	}
 }
 

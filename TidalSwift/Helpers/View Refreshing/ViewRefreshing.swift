@@ -30,7 +30,7 @@ extension ViewState {
 			favoriteArtists()
 		case .favoriteAlbums:
 			favoriteAlbums()
-		case .favoritePlaylists:
+		case .favoritePlaylists, .playlistFolder:
 			favoritePlaylists()
 		case .favoriteTracks:
 			favoriteTracks()

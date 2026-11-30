@@ -32,6 +32,7 @@ enum ViewType: String, Codable {
 	case artist = "Artist"
 	case album = "Album"
 	case playlist = "Playlist"
+	case playlistFolder = "Playlist Folder"
 	case mix = "Mix"
 }
 
@@ -40,6 +41,7 @@ struct TidalSwiftView: Codable, Equatable, Identifiable {
 		String(describing: artist?.id) +
 		String(describing: album?.id) +
 		String(describing: playlist?.uuid) +
+		String(describing: folder?.id) +
 		String(describing: mix?.id)
 	}
 	
@@ -47,6 +49,7 @@ struct TidalSwiftView: Codable, Equatable, Identifiable {
 	var artist: Artist?
 	var album: Album?
 	var playlist: Playlist?
+	var folder: PlaylistFolder?
 	var mix: MixesItem?
 	
 	var loadingState: LoadingState = .loading
@@ -62,10 +65,13 @@ struct TidalSwiftView: Codable, Equatable, Identifiable {
 	var videos: [Video]?
 	/// Of a playlist, in their order, while `tracks` has only its tracks
 	var playlistItems: [PlaylistItem]?
+	/// The favorite playlists with their folders. Nil if they couldn't be loaded, then `playlists` has them without folders.
+	var folderItems: [PlaylistFolderItem]?
 	
 	static func == (lhs: TidalSwiftView, rhs: TidalSwiftView) -> Bool {
 		lhs.viewType == rhs.viewType && lhs.artist == rhs.artist &&
 			lhs.album == rhs.album && lhs.playlist == rhs.playlist &&
+			lhs.folder == rhs.folder && lhs.folderItems == rhs.folderItems &&
 			lhs.mix == rhs.mix && lhs.loadingState == rhs.loadingState &&
 			lhs.searchResponse == rhs.searchResponse && lhs.mixes == rhs.mixes &&
 			lhs.artists == rhs.artists && lhs.albums == rhs.albums &&
@@ -76,7 +82,7 @@ struct TidalSwiftView: Codable, Equatable, Identifiable {
 	fileprivate static func equateBase(_ lhs: TidalSwiftView, _ rhs: TidalSwiftView) -> Bool {
 		lhs.viewType == rhs.viewType && lhs.artist == rhs.artist &&
 			lhs.album == rhs.album && lhs.playlist == rhs.playlist &&
-			lhs.mix == rhs.mix
+			lhs.folder?.id == rhs.folder?.id && lhs.mix == rhs.mix
 	}
 	
 	func isBase() -> Bool {
@@ -147,6 +153,26 @@ final class ViewState {
 	func push(mix: MixesItem) {
 		let view = TidalSwiftView(viewType: .mix, mix: mix)
 		push(view: view)
+	}
+	
+	/// Goes back to a folder of the favorite playlists, or to the root for nil, if it's on the stack, and opens it otherwise
+	func show(folder: PlaylistFolder?) {
+		let index = stack.lastIndex { view in
+			if let folder {
+				view.viewType == .playlistFolder && view.folder?.id == folder.id
+			} else {
+				view.viewType == .favoritePlaylists
+			}
+		}
+		if let index {
+			refreshTask?.cancel()
+			stack.removeLast(stack.count - 1 - index)
+			refreshCurrentView()
+		} else if let folder {
+			push(view: TidalSwiftView(viewType: .playlistFolder, folder: folder))
+		} else {
+			push(view: TidalSwiftView(viewType: .favoritePlaylists))
+		}
 	}
 	
 	func pop() {

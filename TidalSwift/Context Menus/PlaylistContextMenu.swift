@@ -95,6 +95,7 @@ struct PlaylistContextMenu: View {
 				} label: {
 					Text("Add to Playlist …")
 				}
+				MoveToFolderMenu(item: .playlist(playlist, folderId: nil, addedAt: nil))
 			}
 			Divider()
 			Group {

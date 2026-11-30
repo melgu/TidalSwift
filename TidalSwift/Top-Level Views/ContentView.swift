@@ -44,6 +44,9 @@ struct ContentView: View {
 			.background(EmptyView().sheet(isPresented: $playlistEditingValues.showEditModal) {
 				EditPlaylistView(session: session, playlistEditingValues: playlistEditingValues, viewState: viewState)
 			})
+			.background(EmptyView().sheet(item: $playlistEditingValues.folderSheet) { sheet in
+				PlaylistFolderSheetView(sheet: sheet, playlistEditingValues: playlistEditingValues, viewState: viewState)
+			})
 			#if canImport(AppKit)
 			.touchBar {
 				TouchBarView(player: player, playbackInfo: player.playbackInfo)

@@ -14,6 +14,8 @@ final class SortingState {
 	// Favorites
 	var favoritePlaylistSorting: PlaylistSorting = .dateAdded { didSet { hasUnsavedChanges = true } }
 	var favoritePlaylistReversed: Bool = false { didSet { hasUnsavedChanges = true } }
+	/// Shows the playlists in their folders, instead of all in one grid
+	var favoritePlaylistShowsFolders: Bool = true { didSet { hasUnsavedChanges = true } }
 	
 	var favoriteAlbumSorting: AlbumSorting = .dateAdded { didSet { hasUnsavedChanges = true } }
 	var favoriteAlbumReversed: Bool = false { didSet { hasUnsavedChanges = true } }
@@ -73,4 +75,7 @@ struct CodableSortingState: Codable {
 	// Optional, as states saved before offline videos lack them
 	var offlineVideoSorting: VideoSorting?
 	var offlineVideoReversed: Bool?
+	
+	// Optional, as states saved before playlist folders lack it
+	var favoritePlaylistShowsFolders: Bool?
 }

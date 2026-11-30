@@ -26,4 +26,25 @@ final class PlaylistEditingValues {
 	var showDeleteModal: Bool = false
 	var showEditModal: Bool = false
 	var playlist: Playlist?
+	
+	/// Creating, renaming or deleting a folder of the favorite playlists
+	var folderSheet: PlaylistFolderSheet?
+}
+
+enum PlaylistFolderSheet: Identifiable {
+	/// A new folder in a folder, or at the root for nil, into which a playlist or folder can be moved right away
+	case newFolder(parentId: String?, moving: PlaylistFolderItem?)
+	/// A new playlist in a folder, or at the root for nil
+	case newPlaylist(folderId: String?)
+	case rename(PlaylistFolder)
+	case delete(PlaylistFolder)
+	
+	var id: String {
+		switch self {
+		case let .newFolder(parentId, _): "newFolder \(parentId ?? "")"
+		case let .newPlaylist(folderId): "newPlaylist \(folderId ?? "")"
+		case let .rename(folder): "rename \(folder.id)"
+		case let .delete(folder): "delete \(folder.id)"
+		}
+	}
 }

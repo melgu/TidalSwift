@@ -394,6 +394,7 @@ final class TidalSwiftAppModel {
 				sortingState.offlineTrackReversed = codableSS.offlineTrackReversed
 				sortingState.offlineVideoSorting = codableSS.offlineVideoSorting ?? .dateAdded
 				sortingState.offlineVideoReversed = codableSS.offlineVideoReversed ?? false
+				sortingState.favoritePlaylistShowsFolders = codableSS.favoritePlaylistShowsFolders ?? true
 			}
 		}
 	}
@@ -473,7 +474,8 @@ final class TidalSwiftAppModel {
 			offlineTrackSorting: sortingState.offlineTrackSorting,
 			offlineTrackReversed: sortingState.offlineTrackReversed,
 			offlineVideoSorting: sortingState.offlineVideoSorting,
-			offlineVideoReversed: sortingState.offlineVideoReversed
+			offlineVideoReversed: sortingState.offlineVideoReversed,
+			favoritePlaylistShowsFolders: sortingState.favoritePlaylistShowsFolders
 		)
 		let codableSSData = try? JSONEncoder().encode(codableSS)
 		UserDefaults.standard.set(codableSSData, forKey: "SortingState")
@@ -498,6 +500,7 @@ final class TidalSwiftAppModel {
 		playlistEditingValues.showRemoveTracksModal = false
 		playlistEditingValues.showDeleteModal = false
 		playlistEditingValues.showEditModal = false
+		playlistEditingValues.folderSheet = nil
 	}
 	
 	private func startSaveLoop() {

@@ -18,6 +18,8 @@ struct ViewCache: Codable {
 	var favoriteArtists: [Artist]?
 	var favoriteAlbums: [Album]?
 	var favoritePlaylists: [Playlist]?
+	/// The favorite playlists with their folders
+	var playlistFolderItems: [PlaylistFolderItem]?
 	var favoriteTracks: [Track]?
 	var favoriteVideos: [Video]?
 	
