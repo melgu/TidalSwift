@@ -148,7 +148,7 @@ struct PlaylistContextMenu: View {
 				#endif
 				Button {
 					logger.debug("Share Playlist")
-					Pasteboard.copy(string: playlist.url.absoluteString)
+					Pasteboard.copy(string: playlist.url.tidalShareUrl.absoluteString)
 				} label: {
 					Text("Copy URL")
 				}

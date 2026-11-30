@@ -171,7 +171,7 @@ struct TrackContextMenu: View {
 					#endif
 					Button {
 						logger.debug("Share Track")
-						Pasteboard.copy(string: track.url.absoluteString)
+						Pasteboard.copy(string: track.url.tidalShareUrl.absoluteString)
 					} label: {
 						Text("Copy URL")
 					}

@@ -160,7 +160,7 @@ struct AlbumContextMenu: View {
 					if let url = album.url {
 						Button {
 							logger.debug("Share")
-							Pasteboard.copy(string: url.absoluteString)
+							Pasteboard.copy(string: url.tidalShareUrl.absoluteString)
 						} label: {
 							Text("Copy URL")
 						}

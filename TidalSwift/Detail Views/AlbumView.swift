@@ -105,7 +105,7 @@ struct AlbumView: View {
 										}
 										.buttonStyle(.plain)
 										if let url = album.url {
-											ShareLink(item: url, preview: SharePreview(album.title)) {
+											ShareLink(item: url.tidalShareUrl, preview: SharePreview(album.title)) {
 												Image(systemName: "square.and.arrow.up")
 													.accessibilityLabel("Share")
 													.help("Share")

@@ -12,16 +12,23 @@ import OSLog
 
 private let logger = Logger(category: "TidalLinks")
 
+extension URL {
+	/// Tidal's sharing page for an item URL, which lets the recipient pick their music service
+	var tidalShareUrl: URL {
+		appending(path: "u")
+	}
+}
+
 extension ViewState {
 	/// The URL the Share button of the current view copies, if it has one
 	var currentShareUrl: URL? {
 		switch stack.last?.viewType {
 		case .artist:
-			stack.last?.artist?.url
+			stack.last?.artist?.url?.tidalShareUrl
 		case .album:
-			stack.last?.album?.url
+			stack.last?.album?.url?.tidalShareUrl
 		case .playlist:
-			stack.last?.playlist?.url
+			stack.last?.playlist?.url.tidalShareUrl
 		default:
 			nil
 		}

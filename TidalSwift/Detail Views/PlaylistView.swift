@@ -88,7 +88,7 @@ struct PlaylistView: View {
 												.accessibilityAddTraits(favoritesState.contains(playlist: playlist) ? .isSelected : [])
 										}
 										.buttonStyle(.plain)
-										ShareLink(item: playlist.url, preview: SharePreview(playlist.title)) {
+										ShareLink(item: playlist.url.tidalShareUrl, preview: SharePreview(playlist.title)) {
 											Image(systemName: "square.and.arrow.up")
 												.accessibilityLabel("Share")
 												.help("Share")

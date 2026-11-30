@@ -117,7 +117,7 @@ struct ArtistContextMenu: View {
 				if let url = artist.url {
 					Button {
 						logger.debug("Share Artist")
-						Pasteboard.copy(string: url.absoluteString)
+						Pasteboard.copy(string: url.tidalShareUrl.absoluteString)
 					} label: {
 						Text("Copy URL")
 					}

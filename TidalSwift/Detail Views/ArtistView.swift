@@ -152,7 +152,7 @@ struct ArtistView: View {
 					}
 					.buttonStyle(.plain)
 					if let url = artist.url {
-						ShareLink(item: url, preview: SharePreview(artist.name)) {
+						ShareLink(item: url.tidalShareUrl, preview: SharePreview(artist.name)) {
 							Image(systemName: "square.and.arrow.up")
 								.accessibilityLabel("Share")
 								.help("Share")
