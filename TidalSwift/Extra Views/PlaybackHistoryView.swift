@@ -36,7 +36,7 @@ struct PlaybackHistoryView: View {
 					Text("Empty History")
 						.foregroundStyle(.secondary)
 				} else {
-					ForEach(Array(queueInfo.history.enumerated()), id: \.offset) { index, track in
+					ForEach(Array(queueInfo.history.enumerated()).reversed(), id: \.offset) { index, track in
 						HStack {
 							Text("\(track.title) - \(track.artists.formArtistString())")
 								.fontWeight(index == queueInfo.history.count - 1 ? .bold : .regular)
