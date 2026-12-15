@@ -13,6 +13,10 @@ The app is built on [TidalSwiftLib](https://github.com/melgu/TidalSwiftLib), my 
 > **New: TidalSwift for the terminal and for AI assistants** 🎉
 >
 > [TidalSwiftCLI](https://github.com/melgu/TidalSwiftCLI) brings the `tidal` command line tool: search, new releases of your favorite artists, playlists, favorites and downloads, right from the terminal. It also runs as an MCP server, so AI assistants can search your library, edit playlists or answer questions like "What's the latest album of my favorite artist?".
+>
+> **Now also on Linux** 🐧
+>
+> `tidal` and its MCP server run on Linux too, on x86_64 and ARM, with any distribution: install it with [Homebrew](https://docs.brew.sh/Homebrew-on-Linux) (`brew install melgu/tap/tidalswift-cli`) or download it from the [releases](https://github.com/melgu/TidalSwiftCLI/releases/latest). The app itself is macOS only for now.
 
 
 
