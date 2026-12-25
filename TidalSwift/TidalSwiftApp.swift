@@ -34,6 +34,7 @@ struct TidalSwiftApp: App {
 			.environment(appModel)
 			.environment(appModel.offline)
 			.environment(appModel.favoritesState)
+			.environment(appModel.artistPhotos)
 			.onAppear {
 				#if canImport(AppKit)
 				appDelegate.appModel = appModel
@@ -111,6 +112,7 @@ final class TidalSwiftAppModel {
 	let session: Session
 	let offline: Offline
 	let favoritesState: FavoritesState
+	let artistPhotos: ArtistPhotos
 	let player: Player
 	var viewState: ViewState
 	var sortingState: SortingState
@@ -153,6 +155,7 @@ final class TidalSwiftAppModel {
 		session = Session(config: nil)
 		offline = Offline(session: session, downloadStatus: session.helpers.downloadStatus)
 		favoritesState = FavoritesState(session: session)
+		artistPhotos = ArtistPhotos(session: session)
 		
 		let preferDolbyAtmos = UserDefaults.standard.bool(forKey: "preferDolbyAtmos")
 		// Only High is offered, so a stored Low or Low 320 falls back to it as well
@@ -759,6 +762,7 @@ final class TidalSwiftAppModel {
 		loginInfo.addingKind = nil
 		loginInfo.showModal = true
 		favoritesState.clear()
+		artistPhotos.clear()
 	}
 	
 	/// Logs in with the other kind as well, for both Hi-Res and Dolby Atmos

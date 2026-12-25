@@ -18,10 +18,11 @@ struct ArtistGridItem: View {
 	let player: Player
 	
 	@Environment(ViewState.self) private var viewState
+	@Environment(ArtistPhotos.self) private var artistPhotos
 	
 	var body: some View {
 		VStack {
-			if let pictureUrl = artist.pictureUrl(session: session, resolution: 320) {
+			if let pictureUrl = artistPhotos.url(for: artist, resolution: 320) {
 				AsyncImage(url: pictureUrl)
 				.aspectRatio(contentMode: .fill)
 				.frame(width: 160, height: 160)
@@ -47,6 +48,9 @@ struct ArtistGridItem: View {
 				.frame(width: 160)
 		}
 		.padding(5)
+		.task(id: artist.id) {
+			await artistPhotos.load(for: artist)
+		}
 		.help(artist.name)
 		.onTapGesture(count: 2, perform: play)
 		.onTapGesture(count: 1, perform: open)
