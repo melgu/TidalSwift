@@ -33,6 +33,7 @@ struct ArtistView: View {
 	
 	@State private var bottomSectionType: BottomSectionType = .albums
 	@Environment(FavoritesState.self) private var favoritesState
+	@Environment(ArtistPhotos.self) private var artistPhotos
 	
 	init(session: Session, player: Player, viewState: ViewState) {
 		self.session = session
@@ -74,6 +75,9 @@ struct ArtistView: View {
 					bottomSection(artist)
 				}
 				.padding(.top, 50) // Has to be 50 instead of 40 like the others to look the same
+				.task(id: artist.id) {
+					await artistPhotos.load(for: artist)
+				}
 			} else {
 				Text("Couldn't load Artist")
 			}
@@ -83,8 +87,8 @@ struct ArtistView: View {
 	
 	private func headerSection(_ artist: Artist, viewState: ViewState) -> some View {
 		HStack {
-		if let pictureUrlSmall = artist.pictureUrl(session: session, resolution: 320),
-		   let pictureUrlBig = artist.pictureUrl(session: session, resolution: 750) {
+		if let pictureUrlSmall = artistPhotos.url(for: artist, resolution: 320),
+		   let pictureUrlBig = artistPhotos.url(for: artist, resolution: 750) {
 				let picture = AsyncImage(url: pictureUrlSmall)
 					.frame(width: 100, height: 100)
 					.cornerRadius(CORNERRADIUS)
