@@ -6,6 +6,7 @@
 //  Copyright © 2019 Melvin Gundlach. All rights reserved.
 //
 
+import AuthenticationServices
 import SwiftUI
 import TidalSwiftLib
 
@@ -44,7 +45,7 @@ extension LoginKind {
 	var loginSteps: String {
 		switch self {
 		case .device: "Confirm the login in the browser."
-		case .pkce: "Log in in the browser, then copy the address of the error page Tidal shows into TidalSwift."
+		case .pkce: "Log in to Tidal in the window that opens."
 		}
 	}
 	
@@ -60,6 +61,7 @@ struct LoginView: View {
 	let session: Session
 	
 	@Environment(\.openURL) private var openURL
+	@Environment(\.webAuthenticationSession) private var webAuthenticationSession
 	@Environment(FavoritesState.self) private var favoritesState
 	
 	/// The kind picked for the first login
@@ -73,10 +75,8 @@ struct LoginView: View {
 	@State private var clientID: String = ""
 	@State private var loginErrorMessage: String?
 	
-	@State private var pkceAuthorization: PKCEAuthorization?
-	@State private var pkceRedirectUrl: String = ""
 	@State private var pkceErrorMessage: String?
-	@State private var isFinishingPKCE = false
+	@State private var isLoggingInWithPKCE = false
 	
 	private var kind: LoginKind? {
 		loginInfo.addingKind ?? chosenKind
@@ -193,8 +193,6 @@ struct LoginView: View {
 			Button(loginInfo.addingKind == nil ? "Back" : "Cancel") {
 				authorizationTask?.cancel()
 				authState = .waiting
-				pkceAuthorization = nil
-				pkceRedirectUrl = ""
 				pkceErrorMessage = nil
 				if loginInfo.addingKind == nil {
 					chosenKind = nil
@@ -250,25 +248,15 @@ struct LoginView: View {
 	
 	private var pkceLogin: some View {
 		VStack {
-			Button("Open Browser") {
-				let authorization = session.startPKCEAuthorization()
-				pkceAuthorization = authorization
-				pkceErrorMessage = nil
-				openURL(authorization.loginUrl)
-			}
-			
-			TextField("Address of the Error Page", text: $pkceRedirectUrl)
-				.disabled(pkceAuthorization == nil)
-			
 			if let pkceErrorMessage {
 				Text(pkceErrorMessage)
 					.foregroundStyle(.red)
 			}
 			
-			Button(action: finishPKCEAuthorization) {
+			Button(action: loginWithPKCE) {
 				Text("Login")
 			}
-			.disabled(pkceAuthorization == nil || pkceRedirectUrl.isEmpty || isFinishingPKCE)
+			.disabled(isLoggingInWithPKCE)
 		}
 		.padding()
 	}
@@ -311,25 +299,30 @@ struct LoginView: View {
 		}
 	}
 	
-	private func finishPKCEAuthorization() {
-		guard let pkceAuthorization else { return }
-		guard let redirectUrl = URL(string: pkceRedirectUrl.trimmingCharacters(in: .whitespacesAndNewlines)),
-			  PKCEAuthorization.isRedirect(redirectUrl)
-		else {
-			pkceErrorMessage = "That's not the address of the error page"
-			return
-		}
-		isFinishingPKCE = true
-		Task {
-			defer { isFinishingPKCE = false }
+	private func loginWithPKCE() {
+		pkceErrorMessage = nil
+		isLoggingInWithPKCE = true
+		authorizationTask?.cancel()
+		authorizationTask = Task {
+			defer { isLoggingInWithPKCE = false }
+			let appRedirectUrl = PKCEAuthorization.appRedirectUrl
+			let authorization = session.startPKCEAuthorization(redirectUrl: appRedirectUrl)
 			do {
-				try await session.finishPKCEAuthorization(pkceAuthorization, redirectUrl: redirectUrl)
-				pkceErrorMessage = nil
+				let redirectUrl = try await webAuthenticationSession.authenticate(
+					using: authorization.loginUrl,
+					callbackURLScheme: appRedirectUrl.scheme!
+				)
+				try await session.finishPKCEAuthorization(authorization, redirectUrl: redirectUrl)
 				successfulLogin()
-			} catch SessionError.invalidCredentials(let description) {
-				pkceErrorMessage = description ?? "Tidal rejected the login. Open the browser again for a new one."
+			} catch ASWebAuthenticationSessionError.canceledLogin {
+				// Closing the window isn't an error
+			} catch PKCEAuthorizationError.missingCode {
+				pkceErrorMessage = "Tidal didn't confirm the login. Please try again."
 			} catch {
-				pkceErrorMessage = message(for: error)
+				// Going back cancels the task, and its error shouldn't show up in the next attempt
+				if !Task.isCancelled {
+					pkceErrorMessage = message(for: error)
+				}
 			}
 		}
 	}
