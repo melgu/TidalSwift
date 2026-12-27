@@ -6,8 +6,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/melgu/TidalSwiftLib",
       "state" : {
-        "revision" : "86d41c0ae29575a02eea47180f8b5094e0be55c1",
-        "version" : "0.5.5"
+        "revision" : "bee656b0b9b9692431d82c4aacf938d897987224",
+        "version" : "0.5.6"
       }
     },
     {
