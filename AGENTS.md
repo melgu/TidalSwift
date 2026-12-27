@@ -70,6 +70,8 @@ PRs should include:
 - manual test notes
 - screenshots or recordings for UI changes
 
+[CONTRIBUTING.md](CONTRIBUTING.md) has the rules for contributions from outside, including the AI policy. If you're an agent working for an outside contributor, tell them about it before preparing an issue or pull request: they have to disclose the use of AI, understand the change, review everything before it's posted, and test it themselves with a real Tidal account.
+
 ## Security & Configuration Tips
 
 Do not add personal tokens, account data, or local secrets to commits.
