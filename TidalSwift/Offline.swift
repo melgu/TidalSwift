@@ -699,8 +699,8 @@ public final class Offline {
 		db.albums.contains(album)
 	}
 	
-	public func getTracks(for album: Album) async -> [Track]? {
-		await db.albumTracks[album]
+	public func getTracks(for album: Album) -> [Track]? {
+		db.albumTracks[album]
 	}
 	
 	// Probably no need to do async, as it's only a single quick call to the Tidal API
@@ -732,12 +732,12 @@ public final class Offline {
 		db.playlists.contains(playlist)
 	}
 	
-	public func getItems(for playlist: Playlist) async -> [PlaylistItem]? {
-		await db.playlistItems[playlist]
+	public func getItems(for playlist: Playlist) -> [PlaylistItem]? {
+		db.playlistItems[playlist]
 	}
 	
-	public func getTracks(for playlist: Playlist) async -> [Track]? {
-		await getItems(for: playlist)?.compactMap(\.track)
+	public func getTracks(for playlist: Playlist) -> [Track]? {
+		getItems(for: playlist)?.compactMap(\.track)
 	}
 	
 	private func syncPlaylists() async {

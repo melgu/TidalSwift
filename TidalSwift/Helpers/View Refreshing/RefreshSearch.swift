@@ -48,6 +48,7 @@ extension ViewState {
 			view.searchResponse = response
 			view.loadingState = .successful
 			cache.searchResponses[searchTerm] = response
+			cache.didStore(.search(searchTerm))
 		} else {
 			view.searchResponse = cache.searchResponses[searchTerm]
 			view.loadingState = .error

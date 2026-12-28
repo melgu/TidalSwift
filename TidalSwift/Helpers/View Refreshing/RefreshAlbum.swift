@@ -23,7 +23,7 @@ extension ViewState {
 			return
 		}
 		
-		view.tracks = cache.albumTracks[album.id]
+		view.tracks = cache.albumTracks[album.id] ?? offline.getTracks(for: album)
 		view.loadingState = .loading
 		replaceCurrentView(with: view)
 		
@@ -64,9 +64,10 @@ extension ViewState {
 			guard !Task.isCancelled else { return }
 			view.loadingState = .successful
 			cache.albumTracks[album.id] = view.tracks
+			cache.didStore(.album(album.id))
 		} else {
 			view.loadingState = .error
-			view.tracks = await offline.getTracks(for: album)
+			view.tracks = offline.getTracks(for: album) ?? cache.albumTracks[album.id]
 		}
 		
 		guard !Task.isCancelled else { return }

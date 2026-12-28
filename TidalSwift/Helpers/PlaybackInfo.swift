@@ -38,7 +38,7 @@ final class PlaybackInfo {
 	@ObservationIgnored var onShuffleChange: ((Bool) -> Void)?
 }
 
-enum RepeatState: Int, CaseIterable, Codable {
+nonisolated enum RepeatState: Int, CaseIterable, Codable {
 	case off
 	case all
 	case single
@@ -53,7 +53,7 @@ extension CaseIterable where Self: Equatable {
 	}
 }
 
-struct CodablePlaybackInfo: Codable {
+nonisolated struct CodablePlaybackInfo: Codable {
 	// PlaybackInfo
 	var fraction: CGFloat
 	var volume: Float

@@ -46,6 +46,7 @@ extension ViewState {
 			view.tracks = tracks
 			view.loadingState = .successful
 			cache.mixTracks[mix.id] = tracks
+			cache.didStore(.mix(mix.id))
 		} else {
 			if let mixId = view.mix?.id {
 				view.tracks = cache.mixTracks[mixId]

@@ -20,7 +20,7 @@ extension ViewState {
 			return
 		}
 		
-		view.setPlaylistItems(cache.playlistItems[playlist.id])
+		view.setPlaylistItems(cache.playlistItems[playlist.id] ?? offline.getItems(for: playlist))
 		view.loadingState = .loading
 		replaceCurrentView(with: view)
 		
@@ -47,10 +47,11 @@ extension ViewState {
 			view.setPlaylistItems(items)
 			view.loadingState = .successful
 			cache.playlistItems[playlist.id] = items
+			cache.didStore(.playlist(playlist.id))
 			offline.syncPlaylist(playlist)
 		} else {
 			view.loadingState = .error
-			view.setPlaylistItems(await offline.getItems(for: playlist))
+			view.setPlaylistItems(offline.getItems(for: playlist) ?? cache.playlistItems[playlist.id])
 		}
 		
 		guard !Task.isCancelled else { return }

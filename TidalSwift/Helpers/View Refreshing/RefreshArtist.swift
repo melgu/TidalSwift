@@ -81,7 +81,13 @@ extension ViewState {
 				cache.artistAlbumsAppearances[artist.id] = albumsAppearances
 			}
 			cache.artistVideos[artist.id] = view.videos
+			cache.didStore(.artist(artist.id))
 		} else {
+			view.tracks = view.tracks ?? cache.artistTopTracks[artist.id]
+			view.albums = view.albums ?? cache.artistAlbums[artist.id]
+			view.albumsEpsAndSingles = view.albumsEpsAndSingles ?? cache.artistAlbumsEpsAndSingles[artist.id]
+			view.albumsAppearances = view.albumsAppearances ?? cache.artistAlbumsAppearances[artist.id]
+			view.videos = view.videos ?? cache.artistVideos[artist.id]
 			view.loadingState = .error
 		}
 		replaceCurrentView(with: view)

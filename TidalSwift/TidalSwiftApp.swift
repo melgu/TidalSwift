@@ -45,7 +45,13 @@ struct TidalSwiftApp: App {
 					// Picks up favorites changed in other apps
 					appModel.favoritesState.refresh()
 				} else {
+					#if os(macOS)
+					// The app keeps running, and quitting saves again
+					appModel.saveStateInBackground()
+					#else
+					// The system might suspend the app right after
 					appModel.saveState()
+					#endif
 				}
 			}
 			.alert("Log Out?", isPresented: $appModel.confirmsLogout) {
@@ -128,6 +134,9 @@ final class TidalSwiftAppModel {
 	#endif
 	
 	@ObservationIgnored private var saveTask: Task<Void, Never>?
+	/// The latest background save of each key, so one that is still encoding doesn't replace newer data.
+	/// Emptied when everything is saved or cleared at once.
+	@ObservationIgnored private var backgroundSaves: [String: UUID] = [:]
 	
 	var trackIsFavorite: Bool {
 		player.queueInfo.currentItem.map(favoritesState.contains(track:)) ?? false
@@ -158,14 +167,9 @@ final class TidalSwiftAppModel {
 		// Only High is offered, so a stored Low or Low 320 falls back to it as well
 		player = Player(session: session, offline: offline, audioQuality: .high, preferDolbyAtmos: preferDolbyAtmos)
 		
-		var cache = ViewCache()
-		if let data = UserDefaults.standard.data(forKey: "ViewCache") {
-			if let tempCache = try? JSONDecoder().decode(ViewCache.self, from: data) {
-				cache = tempCache
-			}
-		}
-		
-		viewState = ViewState(session: session, offline: offline, player: player, cache: cache)
+		// Older versions stored the cache there
+		UserDefaults.standard.removeObject(forKey: "ViewCache")
+		viewState = ViewState(session: session, offline: offline, player: player, cache: ViewCache.load() ?? ViewCache())
 		sortingState = SortingState()
 		
 		offlineAudioQuality = offline.audioQuality
@@ -431,8 +435,8 @@ final class TidalSwiftAppModel {
 		}
 	}
 	
-	private func savePlaybackState() {
-		let codablePI = CodablePlaybackInfo(
+	private var codablePlaybackInfo: CodablePlaybackInfo {
+		CodablePlaybackInfo(
 			fraction: player.playbackInfo.fraction,
 			volume: player.playbackInfo.volume,
 			shuffle: player.playbackInfo.shuffle,
@@ -444,19 +448,16 @@ final class TidalSwiftAppModel {
 			history: player.queueInfo.history,
 			maxHistoryItems: player.queueInfo.maxHistoryItems
 		)
-		let playbackInfoData = try? JSONEncoder().encode(codablePI)
-		UserDefaults.standard.set(playbackInfoData, forKey: "PlaybackInfo")
+	}
+	
+	private func savePlaybackSettings() {
 		UserDefaults.standard.set(player.nextAudioQuality.rawValue, forKey: "audioQuality")
 		UserDefaults.standard.set(player.preferDolbyAtmos, forKey: "preferDolbyAtmos")
 	}
 	
-	private func saveViewState() {
+	private func saveViewSettings() {
 		UserDefaults.standard.set(viewState.searchTerm, forKey: "SearchTerm")
 		UserDefaults.standard.set(viewState.newReleasesIncludeEps, forKey: "NewReleasesIncludeEps")
-		let viewStackData = try? JSONEncoder().encode(viewState.stack)
-		UserDefaults.standard.set(viewStackData, forKey: "ViewStateStack")
-		let viewHistoryData = try? JSONEncoder().encode(viewState.history)
-		UserDefaults.standard.set(viewHistoryData, forKey: "ViewStateHistory")
 		UserDefaults.standard.set(viewState.maxHistoryItems, forKey: "ViewStateHistoryMaxItems")
 	}
 	
@@ -482,20 +483,82 @@ final class TidalSwiftAppModel {
 			offlineVideoReversed: sortingState.offlineVideoReversed,
 			favoritePlaylistShowsFolders: sortingState.favoritePlaylistShowsFolders
 		)
-		let codableSSData = try? JSONEncoder().encode(codableSS)
-		UserDefaults.standard.set(codableSSData, forKey: "SortingState")
+		save(codableSS, forKey: "SortingState")
 	}
 	
-	private func saveViewCache() {
-		let viewCacheData = try? JSONEncoder().encode(viewState.cache)
-		UserDefaults.standard.set(viewCacheData, forKey: "ViewCache")
+	private func save(_ value: some Encodable, forKey key: String) {
+		UserDefaults.standard.set(try? JSONEncoder().encode(value), forKey: key)
 	}
 	
+	/// Encodes off the main actor, as the queue can hold thousands of tracks
+	private func saveInBackground(_ value: some Encodable & Sendable, forKey key: String) async {
+		let id = UUID()
+		backgroundSaves[key] = id
+		let data = await Self.encode(value)
+		guard backgroundSaves[key] == id else { return }
+		backgroundSaves[key] = nil
+		UserDefaults.standard.set(data, forKey: key)
+	}
+	
+	@concurrent nonisolated private static func encode(_ value: some Encodable & Sendable) async -> Data? {
+		try? JSONEncoder().encode(value)
+	}
+	
+	/// Encodes and compresses off the main actor, as the cache can hold thousands of tracks
+	private func saveCacheInBackground() async {
+		guard viewState.cacheHasUnsavedChanges else { return }
+		viewState.cacheHasUnsavedChanges = false
+		let id = UUID()
+		backgroundSaves["ViewCache"] = id
+		let fileContent = await Self.fileContent(of: viewState.cache)
+		guard backgroundSaves["ViewCache"] == id else { return }
+		backgroundSaves["ViewCache"] = nil
+		write(cacheFileContent: fileContent)
+	}
+	
+	@concurrent nonisolated private static func fileContent(of cache: ViewCache) async -> Data? {
+		try? cache.fileContent()
+	}
+	
+	private func write(cacheFileContent: Data?) {
+		guard let cacheFileContent else { return }
+		do {
+			try ViewCache.write(cacheFileContent)
+		} catch {
+			logger.error("Couldn't save the view cache: \(error.localizedDescription)")
+		}
+	}
+	
+	/// Saves everything before it returns, as the app might quit right after
 	func saveState() {
+		// A background save that is still encoding is dropped below, so its changes have to be saved here
+		if viewState.cacheHasUnsavedChanges || backgroundSaves["ViewCache"] != nil {
+			viewState.cacheHasUnsavedChanges = false
+			write(cacheFileContent: try? viewState.cache.fileContent())
+		}
+		backgroundSaves = [:]
+		saveSettings()
+		save(codablePlaybackInfo, forKey: "PlaybackInfo")
+		save(viewState.stack.map(\.withoutContent), forKey: "ViewStateStack")
+		save(viewState.history.map(\.withoutContent), forKey: "ViewStateHistory")
+	}
+	
+	/// Saves the same as ``saveState()`` without blocking the app
+	func saveStateInBackground() {
+		saveSettings()
+		Task {
+			await saveInBackground(codablePlaybackInfo, forKey: "PlaybackInfo")
+			await saveInBackground(viewState.stack.map(\.withoutContent), forKey: "ViewStateStack")
+			await saveInBackground(viewState.history.map(\.withoutContent), forKey: "ViewStateHistory")
+			await saveCacheInBackground()
+		}
+	}
+	
+	/// The small part of the state
+	private func saveSettings() {
 		session.saveConfig()
-		savePlaybackState()
-		saveViewState()
-		saveViewCache()
+		savePlaybackSettings()
+		saveViewSettings()
 		saveFavoritesSortingState()
 	}
 	
@@ -516,20 +579,23 @@ final class TidalSwiftAppModel {
 				} catch {
 					return
 				}
-				self?.saveUnsavedChanges()
+				await self?.saveUnsavedChanges()
 			}
 		}
 	}
 	
-	private func saveUnsavedChanges() {
+	private func saveUnsavedChanges() async {
 		if player.playbackInfo.hasUnsavedChanges || player.queueInfo.hasUnsavedChanges {
 			player.playbackInfo.hasUnsavedChanges = false
 			player.queueInfo.hasUnsavedChanges = false
-			savePlaybackState()
+			savePlaybackSettings()
+			await saveInBackground(codablePlaybackInfo, forKey: "PlaybackInfo")
 		}
 		if viewState.hasUnsavedChanges {
 			viewState.hasUnsavedChanges = false
-			saveViewState()
+			saveViewSettings()
+			await saveInBackground(viewState.stack.map(\.withoutContent), forKey: "ViewStateStack")
+			await saveInBackground(viewState.history.map(\.withoutContent), forKey: "ViewStateHistory")
 		}
 		if sortingState.hasUnsavedChanges {
 			sortingState.hasUnsavedChanges = false
@@ -750,10 +816,12 @@ final class TidalSwiftAppModel {
 		#endif
 		player.clearQueue()
 		session.logout()
+		backgroundSaves = [:]
 		// The library only removes its own data, so this clears the app's settings, caches and offline database
 		if let domain = Bundle.main.bundleIdentifier {
 			UserDefaults.standard.removePersistentDomain(forName: domain)
 		}
+		ViewCache.removeFile()
 		viewState.clearEverything()
 		loginInfo.loginKinds = []
 		loginInfo.addingKind = nil
