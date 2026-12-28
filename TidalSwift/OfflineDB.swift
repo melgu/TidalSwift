@@ -153,6 +153,9 @@ public final class OfflineDB {
 			}
 		}
 		
+		// Nothing loads the tracks of an album again, so without them it would be marked as offline without its files.
+		// The next sync loads the tracks of the favorites and the items of the playlists.
+		self.albums = self.albums.filter { albumTracks[$0] != nil }
 		// Removals used to leave these behind
 		let albums = self.albums
 		let playlists = self.playlists

@@ -56,6 +56,19 @@ struct OfflineMigrationTests {
 	
 	nonisolated static let unreadable = Data("unreadable".utf8)
 	
+	/// An album without its tracks would stay marked as offline without having any files
+	@Test func removesAlbumsWithoutTracks() throws {
+		let defaults = try MemoryDefaults(fixture: "OfflineDB-1.3.7")
+		defaults.set(Self.unreadable, forKey: "OfflineDB:AlbumTracks")
+		
+		for start in 1...2 {
+			let db = OfflineDB(defaults: defaults)
+			#expect(db.albums.isEmpty, "Start \(start)")
+			#expect(db.albumTracks.isEmpty, "Start \(start)")
+			#expect(Set(db.tracks.map(\.id)) == [101, 102, 105], "Start \(start)")
+		}
+	}
+	
 	/// The next sync loads the items of a playlist again
 	@Test func keepsPlaylistsWithoutItems() throws {
 		let defaults = try MemoryDefaults(fixture: "OfflineDB-1.3.7")
