@@ -38,15 +38,6 @@ public final class Offline {
 		DownloadOptions(audioQuality: audioQuality, preferDolbyAtmos: preferDolbyAtmos, destination: .downloadsDirectory)
 	}
 	
-	/// Dolby Atmos files are named "<track ID>.atmos.m4a", stereo files "<track ID>.<audio quality>.<extension>"
-	private let dolbyAtmosFileMarker = "atmos"
-	
-	/// What a file on disk holds. The quality is nil for m4a files stored before it was part of the name.
-	private enum FileVariant: Equatable {
-		case dolbyAtmos
-		case stereo(AudioQuality?)
-	}
-	
 	@ObservationIgnored private let db = OfflineDB()
 	
 	public init(session: Session, downloadStatus: DownloadStatus) {
@@ -87,9 +78,9 @@ public final class Offline {
 			return nil
 		}
 		// An older variant can be left over, e.g. when removing it after a download failed
-		let wantedVariant = wantedVariant(of: track)
-		let url = files.first(where: { variant(of: $0, track: track) == wantedVariant }) ?? files[0]
-		return AudioStream(url: url, pathExtension: url.pathExtension, isDolbyAtmos: variant(of: url, track: track) == .dolbyAtmos)
+		let wantedVariant = OfflineTrackVariant(wantedFor: track, audioQuality: audioQuality, preferDolbyAtmos: preferDolbyAtmos)
+		let url = files.first(where: { OfflineTrackVariant(of: $0, track: track) == wantedVariant }) ?? files[0]
+		return AudioStream(url: url, pathExtension: url.pathExtension, isDolbyAtmos: OfflineTrackVariant(of: url, track: track) == .dolbyAtmos)
 	}
 	
 	/// Changing it replaces offline files in other qualities on the next sync
@@ -104,31 +95,6 @@ public final class Offline {
 		guard preferDolbyAtmos != self.preferDolbyAtmos else { return }
 		self.preferDolbyAtmos = preferDolbyAtmos
 		asyncSync()
-	}
-	
-	/// Same choice as streaming, so offline playback sounds the same
-	private func wantedVariant(of track: Track) -> FileVariant {
-		if track.hasDolbyAtmos && (preferDolbyAtmos || !track.hasStereo) {
-			return .dolbyAtmos
-		}
-		return .stereo(audioQuality)
-	}
-	
-	private func variant(of url: URL, track: Track) -> FileVariant {
-		let marker = url.deletingPathExtension().pathExtension
-		// Atmos-only tracks were stored without the marker before, but can't be anything else
-		if marker == dolbyAtmosFileMarker || (track.hasDolbyAtmos && !track.hasStereo) {
-			return .dolbyAtmos
-		}
-		if let audioQuality = AudioQuality(rawValue: marker.uppercased()) {
-			return .stereo(audioQuality)
-		}
-		// Only lossless comes as FLAC
-		return .stereo(url.pathExtension == "flac" ? .high : nil)
-	}
-	
-	private func variant(of stream: AudioStream) -> FileVariant {
-		stream.isDolbyAtmos ? .dolbyAtmos : .stereo(audioQuality)
 	}
 	
 	// The following always show the goal state (planned), i.e., after all downloads have finished
@@ -159,7 +125,7 @@ public final class Offline {
 	
 	// Actual state
 	
-	/// Files on disk by track ID, whatever their extension, so files stay usable after the offline quality changes
+	/// Files on disk by track ID
 	private func localFilesByTrackId() -> [Int: [URL]]? {
 		do {
 			guard let path = buildPath(parentFolder: nil, name: mainPath, pathExtension: nil) else {
@@ -167,13 +133,7 @@ public final class Offline {
 				return nil
 			}
 			let directoryContents = try FileManager.default.contentsOfDirectory(at: path, includingPropertiesForKeys: nil, options: [])
-			var files: [Int: [URL]] = [:]
-			for url in directoryContents {
-				if let idString = url.lastPathComponent.split(separator: ".").first, let id = Int(idString) {
-					files[id, default: []].append(url)
-				}
-			}
-			return files
+			return OfflineTrackSyncPlan.filesByTrackId(directoryContents)
 		} catch {
 			displayError(title: "Offline: Couldn't load Track IDs from Disk", content: error.localizedDescription)
 			return nil
@@ -203,13 +163,7 @@ public final class Offline {
 		}
 		do {
 			let directoryContents = try FileManager.default.contentsOfDirectory(at: path, includingPropertiesForKeys: nil, options: [])
-			var files: [Int: URL] = [:]
-			for url in directoryContents where url.pathExtension == "mp4" {
-				if let id = Int(url.deletingPathExtension().lastPathComponent) {
-					files[id] = url
-				}
-			}
-			return files
+			return OfflineVideoSyncPlan.filesByVideoId(directoryContents)
 		} catch {
 			displayError(title: "Offline: Couldn't load Video IDs from Disk", content: error.localizedDescription)
 			return nil
@@ -247,38 +201,15 @@ public final class Offline {
 			syncRunning = false
 			return
 		}
-		let localTracksIds = Array(localFiles.keys)
 		logger.debug("DB IDs: \(dbTracks.map { $0.id })")
-		logger.debug("Track IDs: \(localTracksIds)")
+		logger.debug("Track IDs: \(Array(localFiles.keys))")
 		
 		// Diff
-		var toRemove: [Int] = []
-		for trackId in localTracksIds {
-			if !dbTracks.contains(where: { $0.id == trackId }) {
-				toRemove.append(trackId)
-			}
-		}
-		
-		var toAdd: [Track] = []
-		var leftoverFiles: [URL] = []
-		for track in dbTracks {
-			if let files = localFiles[track.id] {
-				// Replace the file once the offline quality or Dolby Atmos preference changed
-				let wantedVariant = wantedVariant(of: track)
-				if let wantedFile = files.first(where: { variant(of: $0, track: track) == wantedVariant }) {
-					// Other variants remain when removing them after a download failed
-					leftoverFiles += files.filter { $0 != wantedFile }
-				} else {
-					toAdd.append(track)
-				}
-			} else {
-				toAdd.append(track)
-			}
-		}
+		let plan = OfflineTrackSyncPlan(tracks: dbTracks, files: localFiles, audioQuality: audioQuality, preferDolbyAtmos: preferDolbyAtmos)
 		
 		// Do
-		if !toRemove.isEmpty {
-			for trackId in toRemove {
+		if !plan.toRemove.isEmpty {
+			for trackId in plan.toRemove {
 				logger.debug("Removing \(trackId)")
 				do {
 					guard let files = localFiles[trackId], !files.isEmpty else {
@@ -297,7 +228,7 @@ public final class Offline {
 			uiRefreshFunc()
 		}
 		
-		for file in leftoverFiles {
+		for file in plan.leftoverFiles {
 			logger.debug("Removing leftover file \(file.lastPathComponent)")
 			do {
 				try FileManager.default.removeItem(at: file)
@@ -306,8 +237,8 @@ public final class Offline {
 			}
 		}
 		
-		for (index, track) in toAdd.enumerated() {
-			task.track = DownloadTask.Step(title: track.title, index: index + 1, count: toAdd.count)
+		for (index, track) in plan.toDownload.enumerated() {
+			task.track = DownloadTask.Step(title: track.title, index: index + 1, count: plan.toDownload.count)
 			logger.debug("Downloading \(track.title)")
 			let existingFiles = localFiles[track.id] ?? []
 			guard let stream = await track.audioStream(session: session, audioQuality: audioQuality, preferDolbyAtmos: preferDolbyAtmos) else {
@@ -319,14 +250,13 @@ public final class Offline {
 				continue
 			}
 			// The Atmos stream can be unavailable, in which case the existing file can be what we'd download again
-			let streamVariant = variant(of: stream)
-			if existingFiles.contains(where: { variant(of: $0, track: track) == streamVariant }) {
+			let streamVariant = stream.isDolbyAtmos ? OfflineTrackVariant.dolbyAtmos : .stereo(audioQuality)
+			if existingFiles.contains(where: { OfflineTrackVariant(of: $0, track: track) == streamVariant }) {
 				logger.debug("Keeping existing file of \(track.title)")
 				continue
 			}
 			let pathExtension = stream.pathExtension
-			let marker = stream.isDolbyAtmos ? dolbyAtmosFileMarker : audioQuality.rawValue.lowercased()
-			let name = "\(track.id).\(marker)"
+			let name = OfflineTrackVariant.fileName(trackId: track.id, isDolbyAtmos: stream.isDolbyAtmos, audioQuality: audioQuality)
 			guard let path = buildPath(parentFolder: mainPath, name: name, pathExtension: pathExtension) else {
 				displayError(title: "Offline: Error while loading offline track", content: "Error while building path to: \(mainPath)/\(name).\(pathExtension)")
 				continue
@@ -368,10 +298,10 @@ public final class Offline {
 		guard let localFiles = localVideoFilesByVideoId() else {
 			return
 		}
-		let videos = db.allVideos
+		let plan = OfflineVideoSyncPlan(videos: db.allVideos, files: localFiles)
 		
-		for (videoId, file) in localFiles where !videos.contains(where: { $0.id == videoId }) {
-			logger.debug("Removing video \(videoId)")
+		for file in plan.toRemove {
+			logger.debug("Removing video \(file.lastPathComponent)")
 			do {
 				try FileManager.default.removeItem(at: file)
 			} catch {
@@ -379,9 +309,8 @@ public final class Offline {
 			}
 		}
 		
-		let toAdd = videos.filter { localFiles[$0.id] == nil }
-		for (index, video) in toAdd.enumerated() {
-			task.video = DownloadTask.Step(title: video.title, index: index + 1, count: toAdd.count)
+		for (index, video) in plan.toDownload.enumerated() {
+			task.video = DownloadTask.Step(title: video.title, index: index + 1, count: plan.toDownload.count)
 			task.progress = nil
 			logger.debug("Downloading video \(video.title)")
 			guard let url = await video.videoUrl(session: session) else {
