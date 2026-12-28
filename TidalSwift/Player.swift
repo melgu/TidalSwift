@@ -503,8 +503,8 @@ class Player {
 		if let current = queueInfo.currentItem {
 			avSetItem(from: current)
 		} else {
-			clearItem()
-			nowPlaying.clear()
+			// Stops the playback, which would otherwise continue with the next track that's added
+			clearQueue()
 		}
 	}
 	
