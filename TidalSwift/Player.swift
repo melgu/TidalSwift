@@ -460,17 +460,18 @@ class Player {
 	func add(tracks: [Track], _ when: When, playAt index: Int = 0) {
 		let unavailableCount = tracks[0..<index].filter { !$0.isPlayable }.count
 		let tracks = tracks.filter(\.isPlayable)
-		let newIndex = max(0, min(index - unavailableCount, tracks.count - 1))
+		if tracks.isEmpty {
+			return
+		}
+		let newIndex = min(index - unavailableCount, tracks.count - 1)
 		logger.debug("New Index: \(newIndex), index: \(index), \(unavailableCount)")
 		
 		if when == .now {
-			if !tracks.isEmpty {
-				let wasPlaying = playbackInfo.playing
-				clearQueue()
-				queueInfo.replace(with: tracks, playAt: newIndex, isShuffled: playbackInfo.shuffle)
-				if wasPlaying {
-					play()
-				}
+			let wasPlaying = playbackInfo.playing
+			clearQueue()
+			queueInfo.replace(with: tracks, playAt: newIndex, isShuffled: playbackInfo.shuffle)
+			if wasPlaying {
+				play()
 			}
 			play(atIndex: newIndex)
 		} else if when == .next {
@@ -481,9 +482,6 @@ class Player {
 	}
 	
 	private func addNext(tracks: [Track]) {
-		if tracks.isEmpty {
-			return
-		}
 		let wasEmpty = queueInfo.queue.isEmpty
 		queueInfo.insertNext(tracks, isShuffled: playbackInfo.shuffle)
 		if wasEmpty {
@@ -492,9 +490,6 @@ class Player {
 	}
 	
 	private func addLast(tracks: [Track]) {
-		if tracks.isEmpty {
-			return
-		}
 		let wasEmpty = queueInfo.queue.isEmpty
 		queueInfo.append(tracks)
 		if wasEmpty {
