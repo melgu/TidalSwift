@@ -47,8 +47,14 @@ Use Xcode's MCP if possible.
   Open the project in Xcode.
 - `xcodebuild -project TidalSwift.xcodeproj -scheme TidalSwift -configuration Debug build`
   Build the macOS app from CLI.
+- `xcodebuild test -project TidalSwift.xcodeproj -scheme TidalSwift -destination 'platform=macOS'`
+  Run the unit tests.
 
-There is no automated test suite. If `xcodebuild` fails due to local simulator/cache issues, build directly in Xcode and capture the exact error in the PR.
+`TidalSwiftTests` has unit tests for the app's logic, written with Swift Testing and run on macOS only. They run without the app, as starting it would use the stored login and sync the offline library, which can delete files. So the target compiles the app files it tests itself: add a new one to it in the file inspector, and keep logic worth testing in files that don't need the player, the session or views. Tests must not touch the user's data: pass `MemoryDefaults` instead of the standard user defaults.
+
+`TidalSwiftTests/Fixtures` has stored data as released versions wrote it, with made-up content. When the format of stored data changes, including the library's models in it, add a fixture written by the last release and leave the existing ones as they are, so every version's data stays readable.
+
+If `xcodebuild` fails due to local simulator/cache issues, build directly in Xcode and capture the exact error in the PR.
 
 ## Coding Style & Naming Conventions
 
