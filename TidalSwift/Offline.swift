@@ -165,6 +165,8 @@ public final class OfflineDB {
 		self.playlistItems = self.playlistItems.filter { playlists.contains($0.key) }
 		
 		updateTracks()
+		didLoad = true
+		save()
 	}
 	
 	fileprivate func clear() {
@@ -176,7 +178,13 @@ public final class OfflineDB {
 		videos = []
 	}
 	
+	/// With `@Observable`, setting a property in `init` calls its `didSet` as well.
+	/// Saving there would replace everything that isn't loaded yet with nothing, and the next sync would delete its files.
+	@ObservationIgnored private var didLoad = false
+	
 	private func save() {
+		guard didLoad else { return }
+		
 		let favoriteTracksData = try? JSONEncoder().encode(favoriteTracks)
 		UserDefaults.standard.set(favoriteTracksData, forKey: "OfflineDB:FavoriteTracks")
 		
