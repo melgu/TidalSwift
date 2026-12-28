@@ -83,9 +83,13 @@ nonisolated extension ViewCache {
 	}
 	
 	static func load() -> ViewCache? {
-		guard let compressed = try? Data(contentsOf: file) else { return nil }
-		guard let data = try? (compressed as NSData).decompressed(using: .lzfse) else { return nil }
-		return try? JSONDecoder().decode(ViewCache.self, from: data as Data)
+		guard let fileContent = try? Data(contentsOf: file) else { return nil }
+		return try? ViewCache(fileContent: fileContent)
+	}
+	
+	init(fileContent: Data) throws {
+		let data = try (fileContent as NSData).decompressed(using: .lzfse) as Data
+		self = try JSONDecoder().decode(ViewCache.self, from: data)
 	}
 	
 	func fileContent() throws -> Data {

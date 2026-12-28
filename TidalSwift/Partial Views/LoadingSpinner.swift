@@ -79,12 +79,6 @@ struct LoadingSpinner: View {
 	}
 }
 
-nonisolated enum LoadingState: Int, Codable {
-	case loading
-	case successful
-	case error
-}
-
 #if DEBUG
 private struct LoadingSpinner_Previews: PreviewProvider {
 	static var previews: some View {
