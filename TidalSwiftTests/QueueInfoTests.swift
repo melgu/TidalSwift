@@ -29,6 +29,21 @@ struct QueueInfoTests {
 	
 	// MARK: - Removing
 	
+	/// The current track keeps playing, so it has to stay the current one
+	@Test func removingAnotherTrackKeepsTheCurrentOne() {
+		for current in 0..<4 {
+			for removed in 0..<4 where removed != current {
+				queueInfo.clear()
+				fill([1, 2, 3, 4], current: current)
+				
+				#expect(queueInfo.remove(at: removed, isShuffled: false) == false)
+				#expect(currentId == current + 1, "Removed \(removed) while \(current) was the current one")
+				#expect(ids == [1, 2, 3, 4].filter { $0 != removed + 1 })
+				#expect(nonShuffledIds == ids)
+			}
+		}
+	}
+	
 	@Test func removingTheCurrentTrackContinuesWithTheNext() {
 		fill([1, 2, 3], current: 1)
 		#expect(queueInfo.remove(at: 1, isShuffled: false) == true)

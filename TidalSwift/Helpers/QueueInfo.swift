@@ -74,12 +74,11 @@ final class QueueInfo {
 		queue.remove(at: index)
 		let removedCurrent = index == currentIndex
 		
-		// Removed the current track while it was last in the queue
-		if currentIndex >= queue.count {
-			currentIndex = max(queue.count - 1, 0)
-		}
 		if index < currentIndex {
 			currentIndex -= 1
+		} else if currentIndex >= queue.count {
+			// Removed the current track while it was last in the queue
+			currentIndex = max(queue.count - 1, 0)
 		}
 		return removedCurrent
 	}
