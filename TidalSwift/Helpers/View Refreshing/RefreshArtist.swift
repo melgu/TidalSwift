@@ -73,6 +73,13 @@ extension ViewState {
 			view.loadingState = .successful
 			cache.artistTopTracks[artist.id] = view.tracks
 			cache.artistAlbums[artist.id] = view.albums
+			// These may have failed to load, which shouldn't clear them from the cache
+			if let albumsEpsAndSingles = view.albumsEpsAndSingles {
+				cache.artistAlbumsEpsAndSingles[artist.id] = albumsEpsAndSingles
+			}
+			if let albumsAppearances = view.albumsAppearances {
+				cache.artistAlbumsAppearances[artist.id] = albumsAppearances
+			}
 			cache.artistVideos[artist.id] = view.videos
 		} else {
 			view.loadingState = .error
