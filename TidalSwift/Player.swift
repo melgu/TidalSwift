@@ -467,12 +467,8 @@ class Player {
 		logger.debug("New Index: \(newIndex), index: \(index), \(unavailableCount)")
 		
 		if when == .now {
-			let wasPlaying = playbackInfo.playing
 			clearQueue()
 			queueInfo.replace(with: tracks, playAt: newIndex, isShuffled: playbackInfo.shuffle)
-			if wasPlaying {
-				play()
-			}
 			play(atIndex: newIndex)
 		} else if when == .next {
 			addNext(tracks: tracks)
