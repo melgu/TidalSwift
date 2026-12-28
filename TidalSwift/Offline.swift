@@ -265,11 +265,11 @@ public final class Offline {
 			displayError(title: "Offline: Error while creating Offline management class", content: "Error: \(error)")
 		}
 		
-		Task { await asyncSync() }
+		Task { asyncSync() }
 	}
 	
 	public func stream(for track: Track) async -> AudioStream? {
-		if await !db.tracks.contains(track) {
+		if !db.tracks.contains(track) {
 			return nil
 		}
 		guard let files = localFilesByTrackId()?[track.id], !files.isEmpty else {
@@ -322,28 +322,28 @@ public final class Offline {
 	
 	// The following always show the goal state (planned), i.e., after all downloads have finished
 	public func numberOfOfflineTracks() async -> Int {
-		await db.tracks.count
+		db.tracks.count
 	}
 	public func allOfflineTracks() async -> [Track] {
-		await Array(db.tracks)
+		Array(db.tracks)
 	}
 	
 	public func numberOfOfflineAlbums() async -> Int {
-		await db.albums.count
+		db.albums.count
 	}
 	public func allOfflineAlbums() async -> [Album] {
-		await db.albums
+		db.albums
 	}
 	
 	public func numberOfOfflinePlaylists() async -> Int {
-		await db.playlists.count
+		db.playlists.count
 	}
 	public func allOfflinePlaylists() async -> [Playlist] {
-		await db.playlists
+		db.playlists
 	}
 	
 	public func isTrackMarkedForOffline(track: Track) async -> Bool {
-		await db.tracks.contains(track)
+		db.tracks.contains(track)
 	}
 	
 	// Actual state
@@ -429,7 +429,7 @@ public final class Offline {
 		logger.debug("--- Starting Sync ---")
 		
 		// Load Local Track IDs
-		let dbTracks = await Array(db.tracks)
+		let dbTracks = Array(db.tracks)
 		guard let localFiles = localFilesByTrackId() else {
 			displayError(title: "Offline: Sync Error", content: "Couldn't load Tracks from Disk")
 			syncAgain = false
@@ -483,7 +483,7 @@ public final class Offline {
 				}
 			}
 			invalidateOfflineTrackIdsCache()
-			await uiRefreshFunc()
+			uiRefreshFunc()
 		}
 		
 		for file in leftoverFiles {
@@ -536,7 +536,7 @@ public final class Offline {
 			}
 			logger.debug("Finished Download of \(track.title)")
 			invalidateOfflineTrackIdsCache()
-			await uiRefreshFunc()
+			uiRefreshFunc()
 		}
 		task.track = nil
 		
@@ -594,7 +594,7 @@ public final class Offline {
 				continue
 			}
 			logger.debug("Finished Download of video \(video.title)")
-			await uiRefreshFunc()
+			uiRefreshFunc()
 		}
 		task.video = nil
 		task.progress = nil
@@ -621,7 +621,7 @@ public final class Offline {
 	
 	public func removeAll() {
 		Task {
-			let (tracks, albums, playlists) = (await db.tracks.count, await db.albums.count, await db.playlists.count)
+			let (tracks, albums, playlists) = (db.tracks.count, db.albums.count, db.playlists.count)
 			logger.debug("Removing all \(tracks) tracks in \(albums) albums & \(playlists) playlists")
 		}
 		
@@ -632,7 +632,7 @@ public final class Offline {
 		
 		saveFavoritesOffline = false
 		Task {
-			await db.clear()
+			db.clear()
 			asyncSync()
 		}
 	}
@@ -663,7 +663,7 @@ public final class Offline {
 		if !saveFavoritesOffline {
 			tracks = []
 		}
-		await db.setFavoriteTracks(to: tracks)
+		db.setFavoriteTracks(to: tracks)
 		logger.debug("Favorite Tracks synchronized")
 		
 		// Outro
@@ -690,7 +690,7 @@ public final class Offline {
 	
 	@MainActor
 	public func asyncSyncFavoriteTracks() {
-		Task { await _asyncSyncFavoriteTracks() }
+		Task { _asyncSyncFavoriteTracks() }
 	}
 	
 	// MARK: - Album
@@ -705,21 +705,21 @@ public final class Offline {
 	
 	// Probably no need to do async, as it's only a single quick call to the Tidal API
 	public func add(album: Album) async {
-		if await db.albums.contains(album) {
+		if db.albums.contains(album) {
 			logger.error("Album \(album.title) is offline already. This suggests a bug.")
 			return
 		}
 		guard let tracks = await session.albumTracks(albumId: album.id) else {
 			return
 		}
-		await db.add(album)
-		await db.setTracks(for: album, to: tracks)
+		db.add(album)
+		db.setTracks(for: album, to: tracks)
 		asyncSync()
 	}
 	
 	public func remove(album: Album) async {
-		await db.remove(album)
-		await db.setTracks(for: album, to: nil)
+		db.remove(album)
+		db.setTracks(for: album, to: nil)
 		asyncSync()
 	}
 	
@@ -757,12 +757,12 @@ public final class Offline {
 		
 		logger.debug("Sync Playlist: \(playlist.title)")
 		
-		if await db.playlists.contains(playlist) {
+		if db.playlists.contains(playlist) {
 			if let items = await session.playlistItems(playlistId: playlist.id) {
 				logger.debug("Playlist items: \(items.map(\.mediaId))")
 				// Removed while loading, e.g. by removing everything
-				if await db.playlists.contains(playlist) {
-					await db.setItems(for: playlist, to: items)
+				if db.playlists.contains(playlist) {
+					db.setItems(for: playlist, to: items)
 				}
 			} else {
 				// Keep the stored items and carry on with the other playlists
@@ -770,7 +770,7 @@ public final class Offline {
 			}
 		} else {
 			logger.debug("Playlist isn't marked to be offline, so deleting offline items, if there are any")
-			await db.setItems(for: playlist, to: nil)
+			db.setItems(for: playlist, to: nil)
 		}
 		
 		// Outro
@@ -797,13 +797,13 @@ public final class Offline {
 	}
 	
 	public func add(playlist: Playlist) async {
-		await db.add(playlist)
+		db.add(playlist)
 		syncPlaylist(playlist)
 	}
 	
 	public func remove(playlist: Playlist) async {
-		await db.remove(playlist)
-		await db.setItems(for: playlist, to: nil)
+		db.remove(playlist)
+		db.setItems(for: playlist, to: nil)
 		asyncSync()
 	}
 	
@@ -853,7 +853,7 @@ public final class Offline {
 	
 	// Useful at startup to check for changes in all Offline Playlists
 	public func syncAllOfflinePlaylistsAndFavoriteTracks() async {
-		for playlist in await db.playlists {
+		for playlist in db.playlists {
 			syncPlaylist(playlist)
 		}
 		_asyncSyncFavoriteTracks()
