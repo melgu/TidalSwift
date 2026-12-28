@@ -213,9 +213,17 @@ class Player {
 	func next() {
 		if playbackInfo.repeatState == .single {
 			seek(to: 0)
+			// The player stops at the end of a track
+			if playbackInfo.playing {
+				avPlayer.play()
+			}
 			return
 		}
-		
+		moveToNext()
+	}
+	
+	/// Also leaves a track that is repeated
+	private func moveToNext() {
 		guard queueInfo.moveToNext(repeatsAll: playbackInfo.repeatState == .all) else {
 			pause()
 			seek(to: 0)
@@ -287,7 +295,7 @@ class Player {
 			if failedItems == queueInfo.queue.count {
 				clearQueue()
 			} else {
-				next()
+				moveToNext()
 			}
 		}
 		

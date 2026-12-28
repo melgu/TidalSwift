@@ -228,6 +228,16 @@ struct PlayerTests {
 		#expect(player.playbackInfo.playing)
 	}
 	
+	@Test func skipsUnavailableTracksWhileRepeatingOne() async {
+		player.playbackInfo.repeatState = .single
+		player.add(tracks: TestData.tracks(1, 2, 3), .now)
+		await waitUntilLoaded(1)
+		source.unavailable = [2]
+		player.play(atIndex: 1)
+		await waitUntilLoaded(3)
+		#expect(currentId == 3)
+	}
+	
 	@Test func stopsWhenNoTrackIsAvailable() async {
 		source.unavailable = [1, 2, 3]
 		player.playbackInfo.repeatState = .all
@@ -261,6 +271,25 @@ struct PlayerEndOfTrackTests {
 		await wait(for: "the queue to repeat") { nowPlaying.loadedTrackIds.count >= 4 }
 		player.clearQueue()
 		#expect(nowPlaying.loadedTrackIds.prefix(4) == [1, 2, 1, 2])
+	}
+	
+	@Test func repeatsATrack() async {
+		player.playbackInfo.repeatState = .single
+		player.add(tracks: TestData.tracks(1, 2), .now)
+		// Loading it is the first start, or two
+		await wait(for: "the track to repeat") { nowPlaying.starts >= 5 }
+		player.clearQueue()
+		#expect(nowPlaying.loadedTrackIds == [1])
+	}
+	
+	@Test func resumesOnlyAPlayingTrack() async {
+		player.playbackInfo.repeatState = .single
+		player.add(tracks: TestData.tracks(1), .last)
+		await wait(for: "the track") { player.playbackInfo.seekable }
+		player.next()
+		try? await Task.sleep(for: .seconds(1))
+		#expect(!nowPlaying.isPlaying)
+		#expect(nowPlaying.starts == 0)
 	}
 	
 	@Test func pausesAfterATrack() async {
