@@ -29,6 +29,7 @@ class Player {
 	@ObservationIgnored private var lyricsLineTimes: [Double] = []
 	
 	@ObservationIgnored private var previousValue: Float = 1.0
+	/// Tracks in a row that couldn't be loaded, to stop once the whole queue failed
 	@ObservationIgnored private var failedItems = 0
 	// Incremented on every item change, so outdated async loads can be discarded
 	@ObservationIgnored private var itemLoadID = 0
@@ -163,6 +164,7 @@ class Player {
 	
 	func play(atIndex: Int) {
 		if queueInfo.move(to: atIndex) {
+			failedItems = 0
 			avSetItem(from: queueInfo.queue[queueInfo.currentIndex])
 			play()
 		}
@@ -292,7 +294,7 @@ class Player {
 			playbackInfo.seekable = avPlayer.currentItem?.status == .readyToPlay
 			updateLoading()
 			failedItems += 1
-			if failedItems == queueInfo.queue.count {
+			if failedItems >= queueInfo.queue.count {
 				clearQueue()
 			} else {
 				moveToNext()
@@ -483,6 +485,7 @@ class Player {
 			queueInfo.clear(leavingCurrent: true)
 		} else {
 			itemLoadID += 1
+			failedItems = 0
 			avPlayer.pause()
 			playbackInfo.playing = false
 			clearItem()

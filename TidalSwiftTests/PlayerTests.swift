@@ -246,6 +246,30 @@ struct PlayerTests {
 		#expect(source.requests == [2, 3, 1])
 		#expect(!player.playbackInfo.playing)
 	}
+	
+	/// It must not count the tracks that failed before, as it would never stop otherwise
+	@Test func stopsAgainWhenNoTrackIsAvailable() async {
+		source.unavailable = [1, 2, 3, 4]
+		player.playbackInfo.repeatState = .all
+		player.add(tracks: TestData.tracks(1, 2, 3), .now)
+		await wait(for: "the queue to be cleared") { queueIds.isEmpty }
+		
+		player.add(tracks: TestData.tracks(4), .now)
+		await wait(for: "the queue to be cleared again", timeout: .seconds(1)) { queueIds.isEmpty }
+		#expect(source.requests == [1, 2, 3, 4])
+		player.clearQueue()
+	}
+	
+	@Test func tracksThatFailedBeforeDoNotClearTheQueue() async {
+		source.unavailable = [1, 2]
+		player.add(tracks: TestData.tracks(1, 2), .now, playAt: 1)
+		await wait(for: "the end of the queue") { !player.playbackInfo.playing }
+		
+		source.unavailable = [1]
+		player.play(atIndex: 0)
+		await waitUntilLoaded(2)
+		#expect(queueIds == [1, 2])
+	}
 }
 
 /// Tracks that are short enough to play until their end
