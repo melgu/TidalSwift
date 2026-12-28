@@ -15,14 +15,13 @@ private let logger = Logger(category: "Player")
 
 @Observable
 class Player {
-	private let session: Session
-	private let offline: Offline
+	let source: PlayerSource
 	private var autoplayAfterAddNow: Bool
 	
 	private let avPlayer = AVPlayer()
 	public let playbackInfo = PlaybackInfo()
 	public let queueInfo = QueueInfo()
-	@ObservationIgnored private let nowPlaying: NowPlaying
+	@ObservationIgnored private let nowPlaying: NowPlayingCenter
 	
 	@ObservationIgnored private var timeObserverToken: Any?
 	@ObservationIgnored private var lyricsTimeObserverToken: Any?
@@ -45,14 +44,13 @@ class Player {
 	private(set) var nextAudioQuality: AudioQuality
 	private(set) var preferDolbyAtmos: Bool
 	
-	init(session: Session, offline: Offline, audioQuality: AudioQuality, preferDolbyAtmos: Bool = false, autoplayAfterAddNow: Bool = true) {
-		self.session = session
-		self.offline = offline
+	init(source: PlayerSource, nowPlaying: NowPlayingCenter, audioQuality: AudioQuality, preferDolbyAtmos: Bool = false, autoplayAfterAddNow: Bool = true) {
+		self.source = source
 		self.currentAudioQuality = audioQuality
 		self.nextAudioQuality = audioQuality
 		self.preferDolbyAtmos = preferDolbyAtmos
 		self.autoplayAfterAddNow = autoplayAfterAddNow
-		self.nowPlaying = NowPlaying(session: session)
+		self.nowPlaying = nowPlaying
 		
 		timeObserverToken = avPlayer.addPeriodicTimeObserver(forInterval: CMTime(seconds: 1, preferredTimescale: 1), queue: nil) { [weak self] _ in
 			if let self {
@@ -80,7 +78,7 @@ class Player {
 		playbackInfo.onVolumeChange = { [weak self] in self?.setVolume(to: $0) }
 		playbackInfo.onShuffleChange = { [weak self] in self?.shuffle(enabled: $0) }
 		
-		nowPlaying.register(NowPlaying.Commands(
+		nowPlaying.register(PlayerCommands(
 			play: { [weak self] in self?.play() },
 			pause: { [weak self] in self?.pause() },
 			togglePlay: { [weak self] in self?.togglePlay() },
@@ -188,23 +186,6 @@ class Player {
 		pause()
 		seek(to: 0)
 	}
-	
-	#if canImport(AppKit)
-	/// Opens a video in a window of its own and pauses the music. Returns false if it can't be played.
-	@discardableResult
-	func play(video: Video) async -> Bool {
-		logger.debug("Play Video: \(video.title)")
-		guard let url = await offline.playbackUrl(for: video) else {
-			logger.error("No URL to play video \(video.id)")
-			return false
-		}
-		pause()
-		let controller = VideoPlayerController(videoUrl: url, volume: playbackInfo.volume)
-		controller.window?.title = "\(video.title) - \(video.artists.formArtistString())"
-		controller.showWindow(nil)
-		return true
-	}
-	#endif
 	
 	func previous() {
 		if avPlayer.currentTime().seconds >= 3 || !queueInfo.moveToPrevious() {
@@ -315,30 +296,13 @@ class Player {
 			return
 		}
 		
-		// Otherwise seeking in a progressive stream only estimates the position
-		let assetOptions = [AVURLAssetPreferPreciseDurationAndTimingKey: true]
-		let asset: AVURLAsset
-		let isDolbyAtmos: Bool
-		var streamQuality: AudioQuality?
-		if let offlineStream = await offline.stream(for: track) {
-			asset = AVURLAsset(url: offlineStream.url, options: assetOptions)
-			isDolbyAtmos = offlineStream.isDolbyAtmos
-			logger.debug("Play \(track.title) from offline URL\(offlineStream.isDolbyAtmos ? " (Dolby Atmos)" : ""): \(offlineStream.url)")
-		} else {
-			if let stream = await track.audioStream(session: session, audioQuality: nextAudioQuality, preferDolbyAtmos: preferDolbyAtmos) {
-				// DASH streams only play through the asset the library makes
-				asset = stream.makeAsset(options: assetOptions)
-				isDolbyAtmos = stream.isDolbyAtmos
-				streamQuality = stream.audioQuality
-				logger.debug("Play \(track.title) from online URL\(stream.isDolbyAtmos ? " (Dolby Atmos)" : ""): \(stream.url)")
-			} else {
-				guard loadID == itemLoadID else {
-					return
-				}
-				logger.error("No URL so skipping \(track.title)")
-				skip()
+		guard let stream = await source.stream(for: track, audioQuality: nextAudioQuality, preferDolbyAtmos: preferDolbyAtmos) else {
+			guard loadID == itemLoadID else {
 				return
 			}
+			logger.error("No URL so skipping \(track.title)")
+			skip()
+			return
 		}
 		// Another item was requested while this one was loading
 		guard loadID == itemLoadID else {
@@ -348,6 +312,9 @@ class Player {
 		
 		NotificationCenter.default.removeObserver(self, name: NSNotification.Name.AVPlayerItemDidPlayToEndTime, object: avPlayer.currentItem)
 		
+		// DASH streams only play through the asset the library makes.
+		// Without the precise duration, seeking in a progressive stream only estimates the position.
+		let asset = stream.makeAsset(options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
 		let item = AVPlayerItem(asset: asset)
 		NotificationCenter.default.addObserver(self, selector: #selector(self.playerDidFinishPlaying(sender:)), name: NSNotification.Name.AVPlayerItemDidPlayToEndTime, object: item)
 		avPlayer.replaceCurrentItem(with: item)
@@ -356,8 +323,8 @@ class Player {
 		observeReadiness(of: item)
 		
 		currentAudioQuality = nextAudioQuality
-		currentStreamQuality = streamQuality
-		currentIsDolbyAtmos = isDolbyAtmos
+		currentStreamQuality = stream.audioQuality
+		currentIsDolbyAtmos = stream.isDolbyAtmos
 		
 		nowPlaying.update(track: track)
 		if playbackInfo.playing {
@@ -411,10 +378,7 @@ class Player {
 	
 	func add(playlist: Playlist, _ when: When) {
 		Task {
-			// Videos are left out, as they open in a window of their own. The track list would have their "Audio from video" track instead.
-			let apiTracks = await session.playlistItems(playlistId: playlist.uuid)?.compactMap(\.track)
-			let offlineTracks = offline.getTracks(for: playlist)
-			if let tracks = apiTracks ?? offlineTracks {
+			if let tracks = await source.tracks(of: playlist) {
 				add(tracks: tracks, when)
 			}
 		}
@@ -428,9 +392,7 @@ class Player {
 	
 	func add(album: Album, _ when: When) {
 		Task {
-			let apiTracks = await session.albumTracks(albumId: album.id)
-			let offlineTracks = offline.getTracks(for: album)
-			if let tracks = apiTracks ?? offlineTracks {
+			if let tracks = await source.tracks(of: album) {
 				add(tracks: tracks, when)
 			} else if when == .now {
 				clearQueue()
@@ -440,7 +402,7 @@ class Player {
 	
 	func add(artist: Artist, _ when: When) {
 		Task {
-			if let tracks = await session.artistTopTracks(artistId: artist.id) {
+			if let tracks = await source.topTracks(of: artist) {
 				add(tracks: tracks, when)
 			}
 		}

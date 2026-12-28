@@ -32,11 +32,16 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				"Extensions/Array+Element.swift",
+				Helpers/Logger.swift,
+				Helpers/PlaybackInfo.swift,
+				Helpers/PlayerDependencies.swift,
 				Helpers/QueueInfo.swift,
+				Helpers/SecondsToHoursMinutesSecondsString.swift,
 				Helpers/TidalSwiftView.swift,
 				Helpers/ViewCache.swift,
 				OfflineDB.swift,
 				OfflineSyncPlan.swift,
+				Player.swift,
 			);
 			target = B0A7E5012FE1000000000000 /* TidalSwiftTests */;
 		};

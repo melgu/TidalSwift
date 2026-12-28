@@ -18,7 +18,7 @@ import TidalSwiftLib
 
 /// Publishes the current track to the system's Now Playing info and receives its remote commands,
 /// which is how the media keys, Control Center and headphone buttons reach the app
-final class NowPlaying {
+final class NowPlaying: NowPlayingCenter {
 	private let session: Session
 	private var artworkTrackID: Int?
 	
@@ -26,16 +26,7 @@ final class NowPlaying {
 		self.session = session
 	}
 	
-	struct Commands {
-		let play: @MainActor () -> Void
-		let pause: @MainActor () -> Void
-		let togglePlay: @MainActor () -> Void
-		let next: @MainActor () -> Void
-		let previous: @MainActor () -> Void
-		let seek: @MainActor (Double) -> Void
-	}
-	
-	func register(_ commands: Commands) {
+	func register(_ commands: PlayerCommands) {
 		let center = MPRemoteCommandCenter.shared()
 		// The handlers aren't guaranteed to be called on the main thread
 		func add(_ command: MPRemoteCommand, _ action: @escaping @MainActor () -> Void) {

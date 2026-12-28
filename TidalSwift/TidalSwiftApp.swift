@@ -165,7 +165,12 @@ final class TidalSwiftAppModel {
 		
 		let preferDolbyAtmos = UserDefaults.standard.bool(forKey: "preferDolbyAtmos")
 		// Only High is offered, so a stored Low or Low 320 falls back to it as well
-		player = Player(session: session, offline: offline, audioQuality: .high, preferDolbyAtmos: preferDolbyAtmos)
+		player = Player(
+			source: LibraryPlayerSource(session: session, offline: offline),
+			nowPlaying: NowPlaying(session: session),
+			audioQuality: .high,
+			preferDolbyAtmos: preferDolbyAtmos
+		)
 		
 		// Older versions stored the cache there
 		UserDefaults.standard.removeObject(forKey: "ViewCache")
