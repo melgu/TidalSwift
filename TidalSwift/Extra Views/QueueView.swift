@@ -51,32 +51,35 @@ struct QueueView: View {
 					Text("Empty Queue")
 						.foregroundStyle(.secondary)
 				} else {
-					ForEach(Array(queueInfo.queue.enumerated()), id: \.offset) { index, track in
-						HStack {
-							Text("\(track.title) - \(track.artists.formArtistString())")
-								.fontWeight(index == queueInfo.currentIndex ? .bold : .regular)
-								.lineLimit(1)
-							Spacer(minLength: 5)
-							Button {
-								player.removeTrack(atIndex: index)
-							} label: {
-								Image(systemName: "x.circle.fill")
-									.secondaryIconColor()
-									.accessibilityLabel("Remove from Queue")
+					// Lazy, as the queue can hold thousands of tracks, and the window builds this even while it's closed
+					LazyVStack(alignment: .leading) {
+						ForEach(Array(queueInfo.queue.enumerated()), id: \.offset) { index, track in
+							HStack {
+								Text("\(track.title) - \(track.artists.formArtistString())")
+									.fontWeight(index == queueInfo.currentIndex ? .bold : .regular)
+									.lineLimit(1)
+								Spacer(minLength: 5)
+								Button {
+									player.removeTrack(atIndex: index)
+								} label: {
+									Image(systemName: "x.circle.fill")
+										.secondaryIconColor()
+										.accessibilityLabel("Remove from Queue")
+								}
+								.buttonStyle(.plain)
 							}
-							.buttonStyle(.plain)
+							.contentShape(.rect)
+							.onTapGesture(count: 2) {
+								player.play(atIndex: index)
+							}
+							.accessibilityAction {
+								player.play(atIndex: index)
+							}
+							.contextMenu {
+								TrackContextMenu(track: track, session: session, player: player)
+							}
+							.padding(.top, -12)
 						}
-						.contentShape(.rect)
-						.onTapGesture(count: 2) {
-							player.play(atIndex: index)
-						}
-						.accessibilityAction {
-							player.play(atIndex: index)
-						}
-						.contextMenu {
-							TrackContextMenu(track: track, session: session, player: player)
-						}
-						.padding(.top, -12)
 					}
 				}
 				Spacer(minLength: 0)
