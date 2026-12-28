@@ -32,6 +32,95 @@ final class QueueInfo {
 		queue.element(at: currentIndex)
 	}
 	
+	// MARK: - Editing
+	
+	/// Replaces the queue. When shuffled, only the tracks after the one at the index are, as playback starts there.
+	func replace(with tracks: [Track], playAt index: Int, isShuffled: Bool) {
+		nonShuffledQueue = tracks
+		if isShuffled {
+			queue = tracks.prefix(index + 1) + tracks.dropFirst(index + 1).shuffled()
+		} else {
+			queue = tracks
+		}
+		currentIndex = 0
+	}
+	
+	/// Inserts the tracks after the current one
+	func insertNext(_ tracks: [Track], isShuffled: Bool) {
+		guard !queue.isEmpty else {
+			append(tracks)
+			return
+		}
+		// After the current track in the non-shuffled order too, as currentIndex refers to the shuffled queue
+		let nonShuffledIndex = if isShuffled {
+			currentItem.flatMap { nonShuffledQueue.firstIndex(of: $0) }.map { $0 + 1 } ?? nonShuffledQueue.count
+		} else {
+			currentIndex + 1
+		}
+		nonShuffledQueue.insert(contentsOf: tracks, at: nonShuffledIndex)
+		queue.insert(contentsOf: tracks, at: currentIndex + 1)
+	}
+	
+	func append(_ tracks: [Track]) {
+		nonShuffledQueue.append(contentsOf: tracks)
+		queue.append(contentsOf: tracks)
+	}
+	
+	/// Returns whether it was the current track, so another one has to be loaded, or nil if there was nothing to remove
+	func remove(at index: Int, isShuffled: Bool) -> Bool? {
+		guard queue.indices.contains(index) else { return nil }
+		guard let nonShuffledIndex = isShuffled ? nonShuffledQueue.firstIndex(of: queue[index]) : index else { return nil }
+		nonShuffledQueue.remove(at: nonShuffledIndex)
+		queue.remove(at: index)
+		let removedCurrent = index == currentIndex
+		
+		// Removed the current track while it was last in the queue
+		if currentIndex >= queue.count {
+			currentIndex = max(queue.count - 1, 0)
+		}
+		if index < currentIndex {
+			currentIndex -= 1
+		}
+		return removedCurrent
+	}
+	
+	func clear(leavingCurrent: Bool = false) {
+		queue = leavingCurrent ? currentItem.map { [$0] } ?? [] : []
+		nonShuffledQueue = queue
+		currentIndex = 0
+	}
+	
+	// MARK: - Shuffling
+	
+	/// Shuffles the tracks after the current one
+	func shuffle() {
+		guard !queue.isEmpty else { return }
+		nonShuffledQueue = queue
+		queue = queue[...currentIndex] + queue[(currentIndex + 1)...].shuffled()
+	}
+	
+	/// Restores the order from before shuffling
+	func unshuffle() {
+		guard let currentItem, let index = nonShuffledQueue.firstIndex(of: currentItem) else { return }
+		queue = nonShuffledQueue
+		currentIndex = index
+	}
+	
+	// MARK: - Moving
+	
+	/// Returns false at the end of the queue
+	func moveToNext(repeatsAll: Bool) -> Bool {
+		if currentIndex + 1 < queue.count {
+			currentIndex += 1
+			return true
+		}
+		guard repeatsAll else { return false }
+		currentIndex = 0
+		return true
+	}
+	
+	// MARK: - History
+	
 	func addToHistory(track: Track) {
 		// Ensure Track only exists once in History
 		history.removeAll(where: { $0 == track })

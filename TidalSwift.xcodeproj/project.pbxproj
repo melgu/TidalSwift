@@ -31,6 +31,8 @@
 		B0A7E5042FE1000000000000 /* Exceptions for "TidalSwift" folder in "TidalSwiftTests" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				"Extensions/Array+Element.swift",
+				Helpers/QueueInfo.swift,
 				Helpers/TidalSwiftView.swift,
 				Helpers/ViewCache.swift,
 				OfflineDB.swift,

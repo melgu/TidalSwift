@@ -235,17 +235,10 @@ class Player {
 			return
 		}
 		
-		if queueInfo.currentIndex >= queueInfo.queue.count - 1 {
-//			print("next(): \(playbackInfo.currentIndex) Last - \(playbackInfo.queue.count)")
-			if playbackInfo.repeatState == .all {
-				queueInfo.currentIndex = 0
-			} else {
-				pause()
-				seek(to: 0)
-				return
-			}
-		} else {
-			queueInfo.currentIndex += 1
+		guard queueInfo.moveToNext(repeatsAll: playbackInfo.repeatState == .all) else {
+			pause()
+			seek(to: 0)
+			return
 		}
 		if queueInfo.queue[queueInfo.currentIndex].isPlayable {
 //			print("next(): \(playbackInfo.currentIndex) - \(queueCount())")
@@ -261,18 +254,10 @@ class Player {
 	}
 	
 	private func shuffle(enabled: Bool) {
-		if queueInfo.queue.isEmpty {
-			return
-		}
 		if enabled {
-			queueInfo.nonShuffledQueue = queueInfo.queue
-			queueInfo.queue = queueInfo.queue[0...queueInfo.currentIndex] +
-				queueInfo.queue[queueInfo.currentIndex + 1..<queueInfo.queue.count].shuffled()
+			queueInfo.shuffle()
 		} else {
-			if let i = queueInfo.nonShuffledQueue.firstIndex(where: { $0 == queueInfo.queue[queueInfo.currentIndex] }) {
-				queueInfo.queue = queueInfo.nonShuffledQueue
-				queueInfo.currentIndex = i
-			}
+			queueInfo.unshuffle()
 		}
 	}
 	
@@ -473,12 +458,19 @@ class Player {
 	
 	func add(tracks: [Track], _ when: When, playAt index: Int = 0) {
 		let unavailableCount = tracks[0..<index].filter { !$0.isPlayable }.count
-		let newIndex = index - unavailableCount
+		let tracks = tracks.filter(\.isPlayable)
+		let newIndex = max(0, min(index - unavailableCount, tracks.count - 1))
 		logger.debug("New Index: \(newIndex), index: \(index), \(unavailableCount)")
 		
-		let tracks = tracks.filter(\.isPlayable)
 		if when == .now {
-			addNow(tracks: tracks, playAt: newIndex)
+			if !tracks.isEmpty {
+				let wasPlaying = playbackInfo.playing
+				clearQueue()
+				queueInfo.replace(with: tracks, playAt: newIndex, isShuffled: playbackInfo.shuffle)
+				if wasPlaying {
+					play()
+				}
+			}
 			play(atIndex: newIndex)
 		} else if when == .next {
 			addNext(tracks: tracks)
@@ -487,121 +479,54 @@ class Player {
 		}
 	}
 	
-	// playAt is only important when in Shuffle, so only items after the one at the index are shuffled.
-	private func addNow(tracks: [Track], playAt index: Int) {
-//		print("addNow(): \(tracks.count)")
-		if tracks.isEmpty {
-			return
-		}
-		
-		let wasPlaying = playbackInfo.playing
-		clearQueue()
-		if playbackInfo.shuffle {
-			addLast(tracks: Array(tracks[0...index]))
-			if index + 1 < tracks.count {
-				addLast(tracks: tracks[index + 1..<tracks.count].shuffled())
-			}
-			queueInfo.nonShuffledQueue = tracks
-		} else {
-			addLast(tracks: tracks)
-		}
-		if wasPlaying {
-			play()
-		}
-//		print("addNow() finished. Items in Queue: \(playbackInfo.queue.count)")
-	}
-	
 	private func addNext(tracks: [Track]) {
-//		print("addNext(): \(tracks.count)")
 		if tracks.isEmpty {
 			return
 		}
-		// Insert after the current track in the non-shuffled order too, as currentIndex refers to the shuffled queue
-		let nonShuffledIndex: Int
-		if let current = queueInfo.currentItem,
-		   let i = queueInfo.nonShuffledQueue.firstIndex(of: current) {
-			nonShuffledIndex = i + 1
-		} else {
-			nonShuffledIndex = queueInfo.nonShuffledQueue.count
+		let wasEmpty = queueInfo.queue.isEmpty
+		queueInfo.insertNext(tracks, isShuffled: playbackInfo.shuffle)
+		if wasEmpty {
+			avSetItem(from: queueInfo.queue[queueInfo.currentIndex])
 		}
-		queueInfo.nonShuffledQueue.insert(contentsOf: tracks, at: nonShuffledIndex)
-		let newQueueItems = tracks
-		if queueInfo.queue.isEmpty {
-			queueInfo.queue.insert(contentsOf: newQueueItems, at: queueInfo.currentIndex)
-			avSetItem(from: queueInfo.queue[0])
-		} else {
-			queueInfo.queue.insert(contentsOf: newQueueItems, at: queueInfo.currentIndex + 1)
-		}
-//		print("addNext() finished. Items in Queue: \(queueInfo.queue.count)")
 	}
 	
 	private func addLast(tracks: [Track]) {
-//		print("addLast(): \(tracks.count)")
 		if tracks.isEmpty {
 			return
 		}
-		let wasEmtpy = queueInfo.queue.isEmpty
-		
-		queueInfo.nonShuffledQueue.append(contentsOf: tracks)
-		
-		let newQueueItems = tracks
-		queueInfo.queue.append(contentsOf: newQueueItems)
-		if wasEmtpy {
+		let wasEmpty = queueInfo.queue.isEmpty
+		queueInfo.append(tracks)
+		if wasEmpty {
 			avSetItem(from: queueInfo.queue[queueInfo.currentIndex])
 		}
-//		print("addLast() finished. Items in Queue: \(queueInfo.queue.count)")
 	}
 	
 	func removeTrack(atIndex: Int) {
-		if playbackInfo.shuffle {
-			guard let nonShuffledIndex = queueInfo.nonShuffledQueue.firstIndex(of: queueInfo.queue[atIndex]) else {
-				logger.error("removeTrack():queueInfo.nonShuffledQueue.firstIndex is nil")
-				return
-			}
-			queueInfo.nonShuffledQueue.remove(at: nonShuffledIndex)
+		guard let removedCurrent = queueInfo.remove(at: atIndex, isShuffled: playbackInfo.shuffle) else {
+			logger.error("removeTrack(): No track to remove at \(atIndex)")
+			return
+		}
+		guard removedCurrent else {
+			return
+		}
+		if let current = queueInfo.currentItem {
+			avSetItem(from: current)
 		} else {
-			queueInfo.nonShuffledQueue.remove(at: atIndex)
-		}
-		queueInfo.queue.remove(at: atIndex)
-		let removedCurrent = atIndex == queueInfo.currentIndex
-		
-		// Removed the current track while it was last in the queue
-		if queueInfo.currentIndex >= queueInfo.queue.count {
-			queueInfo.currentIndex = max(queueInfo.queue.count - 1, 0)
-		}
-		
-		if removedCurrent {
-			if !queueInfo.queue.isEmpty {
-				avSetItem(from: queueInfo.queue[queueInfo.currentIndex])
-			} else {
-				clearItem()
-				nowPlaying.clear()
-			}
-		}
-		
-		if atIndex < queueInfo.currentIndex {
-			queueInfo.currentIndex -= 1
+			clearItem()
+			nowPlaying.clear()
 		}
 	}
 	
 	func clearQueue(leavingCurrent: Bool = false) {
-		if leavingCurrent {
-			guard let current = queueInfo.currentItem else {
-				clearQueue()
-				return
-			}
-			queueInfo.queue = [current]
-			queueInfo.currentIndex = 0
-			queueInfo.nonShuffledQueue = queueInfo.queue
+		if leavingCurrent && queueInfo.currentItem != nil {
+			queueInfo.clear(leavingCurrent: true)
 		} else {
 			itemLoadID += 1
 			avPlayer.pause()
 			playbackInfo.playing = false
-			queueInfo.currentIndex = 0
 			clearItem()
 			nowPlaying.clear()
-			queueInfo.queue.removeAll()
-			queueInfo.nonShuffledQueue.removeAll()
+			queueInfo.clear()
 		}
 	}
 	
