@@ -28,7 +28,7 @@ Keep app-facing code in `TidalSwift/...` and platform-agnostic API/domain logic 
 
 All state objects are `@Observable` classes, injected with `.environment(_:)` and read via `@Environment(Type.self)` (or passed directly, with `@Bindable` where a view needs bindings). Persisted properties set an `@ObservationIgnored` `hasUnsavedChanges` flag in `didSet`. `TidalSwiftAppModel` in `TidalSwiftApp.swift` owns all instances and saves flagged state to UserDefaults via JSON encoding from a 10-second task loop and on app quit. The project doesn't use Combine.
 
-**Player (`TidalSwift/Player.swift`):** Thin `AVPlayer` wrapper that manages the playback queue, shuffle, repeat, and stream URL resolution.
+**Player (`TidalSwift/Player.swift`):** `AVPlayer` wrapper that loads and plays the tracks of the queue, and handles repeat and unavailable tracks. The queue itself, with its order, shuffle and current track, is only changed through the methods of `QueueInfo`. Streams and track lists come from a `PlayerSource`, in the app `LibraryPlayerSource`.
 
 **Offline (`TidalSwift/Offline.swift`):** Keeps favorite tracks, albums, playlists and videos in the Music folder for offline playback and syncs them. It's app-only, owned by `TidalSwiftAppModel` and read via `@Environment(Offline.self)`, so a library user can't start a sync that deletes the offline files.
 
@@ -50,7 +50,7 @@ Use Xcode's MCP if possible.
 - `xcodebuild test -project TidalSwift.xcodeproj -scheme TidalSwift -destination 'platform=macOS'`
   Run the unit tests.
 
-`TidalSwiftTests` has unit tests for the app's logic, written with Swift Testing and run on macOS only. They run without the app, as starting it would use the stored login and sync the offline library, which can delete files. So the target compiles the app files it tests itself: add a new one to it in the file inspector, and keep logic worth testing in files that don't need the player, the session or views. Tests must not touch the user's data: pass `MemoryDefaults` instead of the standard user defaults.
+`TidalSwiftTests` has unit tests for the app's logic, written with Swift Testing and run on macOS only. They run without the app, as starting it would use the stored login and sync the offline library, which can delete files. So the target compiles the app files it tests itself: add a new one to it in the file inspector, and keep logic worth testing in files that don't need the session, `Offline` or views. The player is tested with a real `AVPlayer` that plays silence, and gets everything else through the protocols in `PlayerDependencies.swift`. Tests must not touch the user's data: pass `MemoryDefaults` instead of the standard user defaults.
 
 `TidalSwiftTests/Fixtures` has stored data as released versions wrote it, with made-up content. When the format of stored data changes, including the library's models in it, add a fixture written by the last release and leave the existing ones as they are, so every version's data stays readable.
 
