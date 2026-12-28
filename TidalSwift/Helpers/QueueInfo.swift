@@ -113,8 +113,15 @@ final class QueueInfo {
 			currentIndex += 1
 			return true
 		}
-		guard repeatsAll else { return false }
+		guard repeatsAll, !queue.isEmpty else { return false }
 		currentIndex = 0
+		return true
+	}
+	
+	/// Returns false at the start of the queue
+	func moveToPrevious() -> Bool {
+		guard currentIndex > 0, !queue.isEmpty else { return false }
+		currentIndex -= 1
 		return true
 	}
 	

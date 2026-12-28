@@ -181,10 +181,25 @@ struct QueueInfoTests {
 		#expect(currentId == 2)
 	}
 	
+	@Test func stopsAtTheStart() {
+		fill([1, 2], current: 1)
+		#expect(queueInfo.moveToPrevious())
+		#expect(currentId == 1)
+		#expect(!queueInfo.moveToPrevious())
+		#expect(currentId == 1)
+	}
+	
 	@Test func startsAgainWhenRepeating() {
 		fill([1, 2], current: 1)
 		#expect(queueInfo.moveToNext(repeatsAll: true))
 		#expect(currentId == 1)
+	}
+	
+	/// The media keys work with an empty queue as well
+	@Test(arguments: [false, true]) func doesNotMoveInAnEmptyQueue(repeatsAll: Bool) {
+		#expect(!queueInfo.moveToNext(repeatsAll: repeatsAll))
+		#expect(!queueInfo.moveToPrevious())
+		#expect(queueInfo.currentIndex == 0)
 	}
 	
 	// MARK: - Clearing

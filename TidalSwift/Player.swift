@@ -208,23 +208,24 @@ class Player {
 	#endif
 	
 	func previous() {
-		if avPlayer.currentTime().seconds >= 3 || queueInfo.currentIndex == 0 {
+		if avPlayer.currentTime().seconds >= 3 || !queueInfo.moveToPrevious() {
 			seek(toSeconds: 0)
-			if queueInfo.currentIndex == 0 && !queueInfo.queue[queueInfo.currentIndex].isPlayable {
-				logger.error("Not possible to stream \(self.queueInfo.queue[self.queueInfo.currentIndex].title)")
+			// Nothing is current in an empty queue, where the media keys work as well
+			if queueInfo.currentIndex == 0, let current = queueInfo.currentItem, !current.isPlayable {
+				logger.error("Not possible to stream \(current.title)")
 				pause()
 				next()
 			}
 			return
 		}
 		
-		queueInfo.currentIndex -= 1
-		if queueInfo.queue[queueInfo.currentIndex].isPlayable {
-//			print("previous(): \(playbackInfo.currentIndex) - \(playbackInfo.queue.count)")
-			avSetItem(from: queueInfo.queue[queueInfo.currentIndex])
-//			print("previous() done")
+		guard let current = queueInfo.currentItem else {
+			return
+		}
+		if current.isPlayable {
+			avSetItem(from: current)
 		} else {
-			logger.error("Not possible to stream \(self.queueInfo.queue[self.queueInfo.currentIndex].title)")
+			logger.error("Not possible to stream \(current.title)")
 			previous()
 		}
 	}
