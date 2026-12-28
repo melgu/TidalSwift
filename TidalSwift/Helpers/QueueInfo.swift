@@ -11,13 +11,14 @@ import TidalSwiftLib
 
 @Observable
 final class QueueInfo {
-	@ObservationIgnored var nonShuffledQueue = [Track]()
-	var queue = [Track]() {
+	// Only changed by the methods below, which keep both orders and the index consistent
+	@ObservationIgnored private(set) var nonShuffledQueue = [Track]()
+	private(set) var queue = [Track]() {
 		didSet {
 			hasUnsavedChanges = true
 		}
 	}
-	var currentIndex: Int = 0 {
+	private(set) var currentIndex: Int = 0 {
 		didSet {
 			hasUnsavedChanges = true
 		}
@@ -42,6 +43,13 @@ final class QueueInfo {
 		} else {
 			queue = tracks
 		}
+		currentIndex = 0
+	}
+	
+	/// Restores a saved queue. The current track is the first one until moving to another.
+	func restore(queue: [Track], nonShuffledQueue: [Track]) {
+		self.nonShuffledQueue = nonShuffledQueue
+		self.queue = queue
 		currentIndex = 0
 	}
 	
@@ -106,6 +114,13 @@ final class QueueInfo {
 	}
 	
 	// MARK: - Moving
+	// Each returns false if there's no such track. Otherwise, the player has to load the new current one.
+	
+	func move(to index: Int) -> Bool {
+		guard queue.indices.contains(index) else { return false }
+		currentIndex = index
+		return true
+	}
 	
 	/// Returns false at the end of the queue
 	func moveToNext(repeatsAll: Bool) -> Bool {

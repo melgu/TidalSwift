@@ -164,8 +164,7 @@ class Player {
 	}
 	
 	func play(atIndex: Int) {
-		if queueInfo.queue.count > atIndex {
-			queueInfo.currentIndex = atIndex
+		if queueInfo.move(to: atIndex) {
 			avSetItem(from: queueInfo.queue[queueInfo.currentIndex])
 			play()
 		}

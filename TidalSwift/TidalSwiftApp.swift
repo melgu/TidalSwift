@@ -371,8 +371,7 @@ final class TidalSwiftAppModel {
 				player.playbackInfo.repeatState = codablePI.repeatState
 				player.playbackInfo.pauseAfter = codablePI.pauseAfter
 				
-				player.queueInfo.nonShuffledQueue = codablePI.nonShuffledQueue
-				player.queueInfo.queue = codablePI.queue
+				player.queueInfo.restore(queue: codablePI.queue, nonShuffledQueue: codablePI.nonShuffledQueue)
 				player.queueInfo.history = codablePI.history
 				player.queueInfo.maxHistoryItems = codablePI.maxHistoryItems
 				

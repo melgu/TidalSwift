@@ -24,7 +24,7 @@ struct QueueInfoTests {
 	
 	private func fill(_ ids: [Int], current: Int = 0) {
 		queueInfo.append(ids.map { TestData.track($0) })
-		queueInfo.currentIndex = current
+		#expect(queueInfo.move(to: current))
 	}
 	
 	// MARK: - Removing
@@ -171,7 +171,25 @@ struct QueueInfoTests {
 		#expect(queueInfo.queue.isEmpty)
 	}
 	
+	/// The saved state has both orders, so unshuffling still works after a restart
+	@Test func restoresAShuffledQueue() {
+		queueInfo.restore(queue: TestData.tracks(3, 1, 2), nonShuffledQueue: TestData.tracks(1, 2, 3))
+		#expect(queueInfo.move(to: 1))
+		#expect(ids == [3, 1, 2])
+		#expect(currentId == 1)
+		
+		queueInfo.unshuffle()
+		#expect(ids == [1, 2, 3])
+		#expect(currentId == 1)
+	}
+	
 	// MARK: - Moving
+	
+	@Test(arguments: [-1, 2]) func doesNotMoveOutsideTheQueue(index: Int) {
+		fill([1, 2], current: 1)
+		#expect(!queueInfo.move(to: index))
+		#expect(currentId == 2)
+	}
 	
 	@Test func stopsAtTheEnd() {
 		fill([1, 2])
