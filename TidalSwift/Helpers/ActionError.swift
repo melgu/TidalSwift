@@ -37,7 +37,7 @@ nonisolated enum ActionError: LocalizedError, Equatable {
 		case .addingToOffline(let title): "Couldn't make “\(title)” available offline. \(Self.tryAgain)"
 		case .loadingFavoriteTracksForOffline: "Couldn't load your favorite tracks to make them available offline. TidalSwift tries again the next time it starts."
 		case .playingVideo(let title): "Couldn't play “\(title)”. It may not be available, or there's no internet connection."
-		case .nothingPlayable: "None of the tracks in the queue could be played. They may not be available, or there's no internet connection."
+		case .nothingPlayable: "Couldn't play any of the tracks. They may not be available, or there's no internet connection."
 		case .openingLink: "Couldn't open the link. What it leads to may not be available, or there's no internet connection."
 		case .creatingPlaylist: "Couldn't create the playlist. \(Self.tryAgain)"
 		case .addingToPlaylist: "Couldn't add to the playlist. \(Self.tryAgain)"

@@ -371,10 +371,73 @@ struct PlayerTests {
 		source.unavailable = [1, 2, 3]
 		player.playbackInfo.repeatState = .all
 		player.add(tracks: TestData.tracks(1, 2, 3), .now, playAt: 1)
-		await wait(for: "the queue to be cleared") { queueIds.isEmpty }
+		await wait(for: "the player to give up") { !player.playbackInfo.playing }
 		#expect(source.requests == [2, 3, 1])
 		#expect(errors.all == [.nothingPlayable])
+		#expect(queueIds == [1, 2, 3])
+		#expect(currentId == 2)
+		#expect(!player.playbackInfo.loading)
+	}
+	
+	@Test func returnsToTheChosenTrackWhenTheRestIsUnavailable() async {
+		let errors = recordErrors()
+		source.unavailable = [2, 3]
+		player.add(tracks: TestData.tracks(1, 2, 3), .now)
+		await waitUntilLoaded(1)
+		player.play(atIndex: 1)
+		await wait(for: "the player to give up") { !player.playbackInfo.playing }
+		#expect(errors.all == [.nothingPlayable])
+		#expect(currentId == 2)
+	}
+	
+	@Test func playsAfterNoTrackWasAvailable() async {
+		source.unavailable = [1, 2]
+		player.add(tracks: TestData.tracks(1, 2), .now)
+		await wait(for: "the player to give up") { !player.playbackInfo.playing }
+		
+		source.unavailable = []
+		player.togglePlay()
+		await waitUntilLoaded(1)
+		#expect(player.playbackInfo.playing)
+		#expect(queueIds == [1, 2])
+	}
+	
+	@Test func keepsTheRestoredQueueWhenNoTrackIsAvailable() async {
+		let errors = recordErrors()
+		player.add(tracks: TestData.tracks(1, 2, 3), .now, playAt: 1)
+		await waitUntilLoaded(2)
+		let stored = player.codable
+		player.clearQueue()
+		
+		source.unavailable = [1, 2, 3]
+		player.restore(stored)
+		await wait(for: "the player to give up") { !player.playbackInfo.loading }
+		await settle()
+		#expect(queueIds == [1, 2, 3])
+		#expect(currentId == 2)
 		#expect(!player.playbackInfo.playing)
+		// The user didn't ask for it
+		#expect(errors.all.isEmpty)
+		
+		player.play()
+		await wait(for: "the error") { errors.all == [.nothingPlayable] }
+		
+		source.unavailable = []
+		player.play()
+		await waitUntilLoaded(2)
+		#expect(player.playbackInfo.playing)
+	}
+	
+	/// As at the end of the queue when all tracks are available
+	@Test func endsQuietlyWhenTheLastTracksAreUnavailable() async {
+		let errors = recordErrors()
+		source.unavailable = [2, 3]
+		player.add(tracks: TestData.tracks(1, 2, 3), .now)
+		await waitUntilLoaded(1)
+		player.next()
+		await wait(for: "the end of the queue") { !player.playbackInfo.playing }
+		#expect(errors.all.isEmpty)
+		#expect(queueIds == [1, 2, 3])
 	}
 	
 	/// It must not count the tracks that failed before, as it would never stop otherwise
@@ -382,10 +445,10 @@ struct PlayerTests {
 		source.unavailable = [1, 2, 3, 4]
 		player.playbackInfo.repeatState = .all
 		player.add(tracks: TestData.tracks(1, 2, 3), .now)
-		await wait(for: "the queue to be cleared") { queueIds.isEmpty }
+		await wait(for: "the player to give up") { !player.playbackInfo.playing }
 		
 		player.add(tracks: TestData.tracks(4), .now)
-		await wait(for: "the queue to be cleared again", timeout: .seconds(1)) { queueIds.isEmpty }
+		await wait(for: "the player to give up again", timeout: .seconds(1)) { !player.playbackInfo.playing }
 		#expect(source.requests == [1, 2, 3, 4])
 		player.clearQueue()
 	}

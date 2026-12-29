@@ -35,6 +35,12 @@ class Player {
 	@ObservationIgnored private var previousValue: Float = 1.0
 	/// Tracks in a row that couldn't be loaded, to stop once the whole queue failed
 	@ObservationIgnored private var failedItems = 0
+	/// Where to return to once the whole queue failed
+	@ObservationIgnored private var firstFailedIndex: Int?
+	/// Whether a chosen track is loading, or the ones after it if it can't be loaded, instead of the queue just moving on
+	@ObservationIgnored private var isStarting = false
+	/// Whether that is the track from the last launch, which the user didn't ask for just now
+	@ObservationIgnored private var isRestoring = false
 	// Incremented on every item change, so outdated async loads can be discarded
 	@ObservationIgnored private var itemLoadID = 0
 	// The same for videos, also incremented when the music starts
@@ -181,6 +187,7 @@ class Player {
 		
 		play(atIndex: stored.currentIndex)
 		pause()
+		isRestoring = true
 	}
 	
 	// MARK: -
@@ -196,6 +203,12 @@ class Player {
 	/// Closes the video, so the music doesn't play at the same time
 	func play() {
 		guard !queueInfo.queue.isEmpty else {
+			return
+		}
+		isRestoring = false
+		// Try again after the whole queue failed
+		guard avPlayer.currentItem != nil || isFetchingStream else {
+			play(atIndex: queueInfo.currentIndex)
 			return
 		}
 		videoLoadID += 1
@@ -236,6 +249,7 @@ class Player {
 	func play(atIndex: Int) {
 		if queueInfo.move(to: atIndex) {
 			failedItems = 0
+			isStarting = true
 			avSetItem(from: queueInfo.queue[queueInfo.currentIndex])
 			play()
 		}
@@ -300,6 +314,10 @@ class Player {
 	/// Also leaves a track that is repeated
 	private func moveToNext() {
 		guard queueInfo.moveToNext(repeatsAll: playbackInfo.repeatState == .all) else {
+			if failedItems > 0, isStarting || avPlayer.currentItem == nil {
+				giveUp()
+				return
+			}
 			pause()
 			seek(to: 0)
 			return
@@ -371,10 +389,12 @@ class Player {
 			isFetchingStream = false
 			playbackInfo.seekable = avPlayer.currentItem?.status == .readyToPlay
 			updateLoading()
+			if failedItems == 0 {
+				firstFailedIndex = queueInfo.currentIndex
+			}
 			failedItems += 1
 			if failedItems >= queueInfo.queue.count {
-				clearQueue()
-				handleError(ActionError.nothingPlayable)
+				giveUp()
 			} else {
 				moveToNext()
 			}
@@ -398,6 +418,8 @@ class Player {
 			return
 		}
 		failedItems = 0
+		isStarting = false
+		isRestoring = false
 		
 		NotificationCenter.default.removeObserver(self, name: NSNotification.Name.AVPlayerItemDidPlayToEndTime, object: avPlayer.currentItem)
 		
@@ -422,6 +444,30 @@ class Player {
 		} else {
 			nowPlaying.update(playing: false, elapsed: 0)
 		}
+	}
+	
+	/// Stops when nothing could be loaded, e.g. without an internet connection. The queue stays, so playing tries again.
+	private func giveUp() {
+		let isRestoring = isRestoring
+		unload()
+		if let firstFailedIndex {
+			_ = queueInfo.move(to: firstFailedIndex)
+		}
+		if !isRestoring {
+			handleError(ActionError.nothingPlayable)
+		}
+	}
+	
+	/// Stops without anything loaded or loading
+	private func unload() {
+		itemLoadID += 1
+		failedItems = 0
+		isStarting = false
+		isRestoring = false
+		avPlayer.pause()
+		playbackInfo.playing = false
+		clearItem()
+		nowPlaying.clear()
 	}
 	
 	// The duration, and with it seeking, is only available once the item is ready
@@ -568,12 +614,7 @@ class Player {
 		if leavingCurrent && queueInfo.currentItem != nil {
 			queueInfo.clear(leavingCurrent: true)
 		} else {
-			itemLoadID += 1
-			failedItems = 0
-			avPlayer.pause()
-			playbackInfo.playing = false
-			clearItem()
-			nowPlaying.clear()
+			unload()
 			queueInfo.clear()
 		}
 	}
