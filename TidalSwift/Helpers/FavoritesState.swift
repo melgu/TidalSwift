@@ -20,11 +20,11 @@ private let logger = Logger(category: "FavoritesState")
 final class FavoritesState {
 	@ObservationIgnored private let session: Session
 	
-	private(set) var trackIds: Set<Int> = []
-	private(set) var albumIds: Set<Int> = []
-	private(set) var artistIds: Set<Int> = []
-	private(set) var videoIds: Set<Int> = []
-	private(set) var playlistIds: Set<String> = []
+	private let tracks = OptimisticSet<Int>()
+	private let albums = OptimisticSet<Int>()
+	private let artists = OptimisticSet<Int>()
+	private let videos = OptimisticSet<Int>()
+	private let playlists = OptimisticSet<String>()
 	
 	@ObservationIgnored private var refreshTask: Task<Void, Never>?
 	
@@ -33,23 +33,23 @@ final class FavoritesState {
 	}
 	
 	func contains(track: Track) -> Bool {
-		trackIds.contains(track.id)
+		tracks.ids.contains(track.id)
 	}
 	
 	func contains(album: Album) -> Bool {
-		albumIds.contains(album.id)
+		albums.ids.contains(album.id)
 	}
 	
 	func contains(artist: Artist) -> Bool {
-		artistIds.contains(artist.id)
+		artists.ids.contains(artist.id)
 	}
 	
 	func contains(video: Video) -> Bool {
-		videoIds.contains(video.id)
+		videos.ids.contains(video.id)
 	}
 	
 	func contains(playlist: Playlist) -> Bool {
-		playlistIds.contains(playlist.uuid)
+		playlists.ids.contains(playlist.uuid)
 	}
 	
 	// MARK: - Loading
@@ -59,79 +59,118 @@ final class FavoritesState {
 		refreshTask?.cancel()
 		refreshTask = Task {
 			guard let favorites = session.favorites else { return }
-			async let tracks = favorites.tracks()
-			async let albums = favorites.albums()
-			async let artists = favorites.artists()
-			async let videos = favorites.videos()
-			async let playlists = favorites.playlists()
-			let loaded = await (tracks, albums, artists, videos, playlists)
+			tracks.startLoading()
+			albums.startLoading()
+			artists.startLoading()
+			videos.startLoading()
+			playlists.startLoading()
+			async let favoriteTracks = favorites.tracks()
+			async let favoriteAlbums = favorites.albums()
+			async let favoriteArtists = favorites.artists()
+			async let favoriteVideos = favorites.videos()
+			async let favoritePlaylists = favorites.playlists()
+			let loaded = await (favoriteTracks, favoriteAlbums, favoriteArtists, favoriteVideos, favoritePlaylists)
 			guard !Task.isCancelled else { return }
 			
-			if let tracks = loaded.0 { trackIds = Set(tracks.map(\.item.id)) }
-			if let albums = loaded.1 { albumIds = Set(albums.map(\.item.id)) }
-			if let artists = loaded.2 { artistIds = Set(artists.map(\.item.id)) }
-			if let videos = loaded.3 { videoIds = Set(videos.map(\.item.id)) }
-			if let playlists = loaded.4 { playlistIds = Set(playlists.map(\.playlist.uuid)) }
-			logger.debug("Loaded \(self.trackIds.count) tracks, \(self.albumIds.count) albums, \(self.artistIds.count) artists, \(self.videoIds.count) videos and \(self.playlistIds.count) playlists")
+			if let loadedTracks = loaded.0 { tracks.finishLoading(Set(loadedTracks.map(\.item.id))) }
+			if let loadedAlbums = loaded.1 { albums.finishLoading(Set(loadedAlbums.map(\.item.id))) }
+			if let loadedArtists = loaded.2 { artists.finishLoading(Set(loadedArtists.map(\.item.id))) }
+			if let loadedVideos = loaded.3 { videos.finishLoading(Set(loadedVideos.map(\.item.id))) }
+			if let loadedPlaylists = loaded.4 { playlists.finishLoading(Set(loadedPlaylists.map(\.playlist.uuid))) }
+			logger.debug("Loaded \(self.tracks.ids.count) tracks, \(self.albums.ids.count) albums, \(self.artists.ids.count) artists, \(self.videos.ids.count) videos and \(self.playlists.ids.count) playlists")
 		}
 	}
 	
 	/// After logging out
 	func clear() {
 		refreshTask?.cancel()
-		trackIds = []
-		albumIds = []
-		artistIds = []
-		videoIds = []
-		playlistIds = []
+		tracks.clear()
+		albums.clear()
+		artists.clear()
+		videos.clear()
+		playlists.clear()
 	}
 	
 	// MARK: - Editing
-	// Each returns whether Tidal accepted the change
+	// The change shows right away. Each returns whether Tidal has it now, which is false if it was changed again
+	// in the meantime, and throws if Tidal didn't accept it, after taking it back.
 	
-	@discardableResult func addTrack(trackId: Int) async -> Bool {
-		await change { await $0.addTrack(trackId: trackId) } then: { _ = trackIds.insert(trackId) }
+	@discardableResult func addTrack(trackId: Int) async throws -> Bool {
+		try await tracks.change(trackId, isContained: true) { [self] in
+			try await send(.adding) { await $0.addTrack(trackId: trackId) }
+		}
 	}
 	
-	@discardableResult func removeTrack(trackId: Int) async -> Bool {
-		await change { await $0.removeTrack(trackId: trackId) } then: { _ = trackIds.remove(trackId) }
+	@discardableResult func removeTrack(trackId: Int) async throws -> Bool {
+		try await tracks.change(trackId, isContained: false) { [self] in
+			try await send(.removing) { await $0.removeTrack(trackId: trackId) }
+		}
 	}
 	
-	@discardableResult func addAlbum(albumId: Int) async -> Bool {
-		await change { await $0.addAlbum(albumId: albumId) } then: { _ = albumIds.insert(albumId) }
+	@discardableResult func addAlbum(albumId: Int) async throws -> Bool {
+		try await albums.change(albumId, isContained: true) { [self] in
+			try await send(.adding) { await $0.addAlbum(albumId: albumId) }
+		}
 	}
 	
-	@discardableResult func removeAlbum(albumId: Int) async -> Bool {
-		await change { await $0.removeAlbum(albumId: albumId) } then: { _ = albumIds.remove(albumId) }
+	@discardableResult func removeAlbum(albumId: Int) async throws -> Bool {
+		try await albums.change(albumId, isContained: false) { [self] in
+			try await send(.removing) { await $0.removeAlbum(albumId: albumId) }
+		}
 	}
 	
-	@discardableResult func addArtist(artistId: Int) async -> Bool {
-		await change { await $0.addArtist(artistId: artistId) } then: { _ = artistIds.insert(artistId) }
+	@discardableResult func addArtist(artistId: Int) async throws -> Bool {
+		try await artists.change(artistId, isContained: true) { [self] in
+			try await send(.adding) { await $0.addArtist(artistId: artistId) }
+		}
 	}
 	
-	@discardableResult func removeArtist(artistId: Int) async -> Bool {
-		await change { await $0.removeArtist(artistId: artistId) } then: { _ = artistIds.remove(artistId) }
+	@discardableResult func removeArtist(artistId: Int) async throws -> Bool {
+		try await artists.change(artistId, isContained: false) { [self] in
+			try await send(.removing) { await $0.removeArtist(artistId: artistId) }
+		}
 	}
 	
-	@discardableResult func addVideo(videoId: Int) async -> Bool {
-		await change { await $0.addVideo(videoId: videoId) } then: { _ = videoIds.insert(videoId) }
+	@discardableResult func addVideo(videoId: Int) async throws -> Bool {
+		try await videos.change(videoId, isContained: true) { [self] in
+			try await send(.adding) { await $0.addVideo(videoId: videoId) }
+		}
 	}
 	
-	@discardableResult func removeVideo(videoId: Int) async -> Bool {
-		await change { await $0.removeVideo(videoId: videoId) } then: { _ = videoIds.remove(videoId) }
+	@discardableResult func removeVideo(videoId: Int) async throws -> Bool {
+		try await videos.change(videoId, isContained: false) { [self] in
+			try await send(.removing) { await $0.removeVideo(videoId: videoId) }
+		}
 	}
 	
-	@discardableResult func addPlaylist(playlistId: String) async -> Bool {
-		await change { await $0.addPlaylist(playlistId: playlistId) } then: { _ = playlistIds.insert(playlistId) }
+	@discardableResult func addPlaylist(playlistId: String) async throws -> Bool {
+		try await playlists.change(playlistId, isContained: true) { [self] in
+			try await send(.adding) { await $0.addPlaylist(playlistId: playlistId) }
+		}
 	}
 	
-	@discardableResult func removePlaylist(playlistId: String) async -> Bool {
-		await change { await $0.removePlaylist(playlistId: playlistId) } then: { _ = playlistIds.remove(playlistId) }
+	@discardableResult func removePlaylist(playlistId: String) async throws -> Bool {
+		try await playlists.change(playlistId, isContained: false) { [self] in
+			try await send(.removing) { await $0.removePlaylist(playlistId: playlistId) }
+		}
 	}
 	
-	private func change(_ request: (Favorites) async -> Bool, then update: () -> Void) async -> Bool {
-		guard let favorites = session.favorites, await request(favorites) else { return false }
-		update()
-		return true
+	private func send(_ error: FavoritesError, request: (Favorites) async -> Bool) async throws {
+		guard let favorites = session.favorites, await request(favorites) else {
+			throw error
+		}
+	}
+}
+
+/// The library only tells that a request failed, not why
+enum FavoritesError: LocalizedError {
+	case adding
+	case removing
+	
+	var errorDescription: String? {
+		switch self {
+		case .adding: "Couldn't add it to your favorites. Check your internet connection and try again."
+		case .removing: "Couldn't remove it from your favorites. Check your internet connection and try again."
+		}
 	}
 }

@@ -40,6 +40,7 @@ struct TidalSwiftApp: App {
 				#endif
 				appModel.startupIfNeeded()
 			}
+			.alertErrorHandling()
 			.onChange(of: scenePhase) { _, newValue in
 				if newValue == .active {
 					// Picks up favorites changed in other apps
@@ -149,6 +150,9 @@ final class TidalSwiftAppModel {
 	/// The menu items ask first, as neither can be undone
 	var confirmsLogout = false
 	var confirmsOfflineRemoval = false
+	
+	/// Set by the main window, which shows the errors of the menu items
+	@ObservationIgnored var handleError = EnvironmentValues().handleError
 	
 	// The offline settings are stored with AppStorage, which isn't observable, so the menus read these copies
 	private(set) var offlineAudioQuality: AudioQuality
@@ -670,8 +674,8 @@ final class TidalSwiftAppModel {
 	func addCurrentTrackToFavorites() {
 		guard hasCurrentTrack else { return }
 		let trackId = player.queueInfo.queue[player.queueInfo.currentIndex].id
-		Task {
-			if await favoritesState.addTrack(trackId: trackId) {
+		handleError.task { [self] in
+			if try await favoritesState.addTrack(trackId: trackId) {
 				offline.asyncSyncFavoriteTracks()
 				viewState.refreshCurrentView(ifShowing: .favoriteTracks)
 			}
@@ -681,8 +685,8 @@ final class TidalSwiftAppModel {
 	func removeCurrentTrackFromFavorites() {
 		guard hasCurrentTrack else { return }
 		let trackId = player.queueInfo.queue[player.queueInfo.currentIndex].id
-		Task {
-			if await favoritesState.removeTrack(trackId: trackId) {
+		handleError.task { [self] in
+			if try await favoritesState.removeTrack(trackId: trackId) {
 				offline.asyncSyncFavoriteTracks()
 				viewState.refreshCurrentView(ifShowing: .favoriteTracks)
 			}
@@ -699,8 +703,8 @@ final class TidalSwiftAppModel {
 	func addCurrentAlbumToFavorites() {
 		guard hasCurrentTrack else { return }
 		let albumId = player.queueInfo.queue[player.queueInfo.currentIndex].album.id
-		Task {
-			if await favoritesState.addAlbum(albumId: albumId) {
+		handleError.task { [self] in
+			if try await favoritesState.addAlbum(albumId: albumId) {
 				viewState.refreshCurrentView(ifShowing: .favoriteAlbums)
 			}
 		}
@@ -709,8 +713,8 @@ final class TidalSwiftAppModel {
 	func removeCurrentAlbumFromFavorites() {
 		guard hasCurrentTrack else { return }
 		let albumId = player.queueInfo.queue[player.queueInfo.currentIndex].album.id
-		Task {
-			if await favoritesState.removeAlbum(albumId: albumId) {
+		handleError.task { [self] in
+			if try await favoritesState.removeAlbum(albumId: albumId) {
 				viewState.refreshCurrentView(ifShowing: .favoriteAlbums)
 			}
 		}

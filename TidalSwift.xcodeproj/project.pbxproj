@@ -26,6 +26,7 @@
 			membershipExceptions = (
 				"Extensions/Array+Element.swift",
 				Helpers/Logger.swift,
+				Helpers/OptimisticSet.swift,
 				Helpers/PlaybackInfo.swift,
 				Helpers/PlayerDependencies.swift,
 				Helpers/QueueInfo.swift,

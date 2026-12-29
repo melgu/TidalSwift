@@ -30,6 +30,10 @@ All state objects are `@Observable` classes, injected with `.environment(_:)` an
 
 **Player (`TidalSwift/Player.swift`):** `AVPlayer` wrapper that loads and plays the tracks of the queue, and handles repeat and unavailable tracks. The queue itself, with its order, shuffle and current track, is only changed through the methods of `QueueInfo`. Streams and track lists come from a `PlayerSource`, in the app `LibraryPlayerSource`.
 
+**Error handling (`TidalSwift/Helpers/ErrorHandling.swift`):** Views report errors the user should know about through the `handleError` environment action, mostly with `handleError.task { … }`, and `.alertErrorHandling()` shows them in an alert. Each window needs it on its own; `ResizableWindowControllerFactory` adds it. Menu items use the `handleError` of `TidalSwiftAppModel`.
+
+**Favorites (`TidalSwift/Helpers/FavoritesState.swift`):** Observable IDs of all favorites. Changes show right away and are taken back if Tidal doesn't accept them, which `OptimisticSet` takes care of.
+
 **Offline (`TidalSwift/Offline.swift`):** Keeps favorite tracks, albums, playlists and videos in the Music folder for offline playback and syncs them. It's app-only, owned by `TidalSwiftAppModel` and read via `@Environment(Offline.self)`, so a library user can't start a sync that deletes the offline files.
 
 **Downloads (TidalSwiftLib):** The library downloads and tags tracks, albums, artists, playlists and videos into the destination given by `DownloadOptions`, which also sets audio quality and Dolby Atmos. The app passes its offline settings and the Downloads folder.

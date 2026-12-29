@@ -23,6 +23,7 @@ struct VideoContextMenu: View {
 	@Environment(ViewState.self) private var viewState
 	@Environment(Offline.self) private var offline
 	@Environment(FavoritesState.self) private var favoritesState
+	@Environment(\.handleError) private var handleError
 	@Environment(PlaylistEditingValues.self) private var playlistEditingValues
 	
 	private var isOffline: Bool {
@@ -63,9 +64,9 @@ struct VideoContextMenu: View {
 			Group {
 				if favoritesState.contains(video: video) {
 					Button {
-						Task {
+						handleError.task {
 							logger.debug("Remove from Favorites")
-							if await favoritesState.removeVideo(videoId: video.id) {
+							if try await favoritesState.removeVideo(videoId: video.id) {
 								viewState.refreshCurrentView(ifShowing: .favoriteVideos)
 							}
 						}
@@ -74,9 +75,9 @@ struct VideoContextMenu: View {
 					}
 				} else {
 					Button {
-						Task {
+						handleError.task {
 							logger.debug("Add to Favorites")
-							await favoritesState.addVideo(videoId: video.id)
+							try await favoritesState.addVideo(videoId: video.id)
 						}
 					} label: {
 						Text("Add to Favorites")

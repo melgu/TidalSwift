@@ -19,6 +19,7 @@ struct PlaylistView: View {
 	@Environment(ViewState.self) private var viewState
 	@Environment(Offline.self) private var offline
 	@Environment(FavoritesState.self) private var favoritesState
+	@Environment(\.handleError) private var handleError
 	
 	private var isUserPlaylist: Bool {
 		viewState.stack.last?.playlist?.creator.id == session.userId
@@ -67,14 +68,14 @@ struct PlaylistView: View {
 											.lineLimit(2)
 										Button {
 											if favoritesState.contains(playlist: playlist) {
-												Task {
+												handleError.task {
 													logger.debug("Remove from Favorites")
-													await favoritesState.removePlaylist(playlistId: playlist.uuid)
+													try await favoritesState.removePlaylist(playlistId: playlist.uuid)
 												}
 											} else {
-												Task {
+												handleError.task {
 													logger.debug("Add to Favorites")
-													await favoritesState.addPlaylist(playlistId: playlist.uuid)
+													try await favoritesState.addPlaylist(playlistId: playlist.uuid)
 												}
 											}
 										} label: {

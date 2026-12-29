@@ -23,6 +23,7 @@ struct TrackContextMenu: View {
 	@Environment(PlaylistEditingValues.self) private var playlistEditingValues
 	@Environment(Offline.self) private var offline
 	@Environment(FavoritesState.self) private var favoritesState
+	@Environment(\.handleError) private var handleError
 	
 	init(track: Track, indexInPlaylist: Int? = nil, playlist: Playlist? = nil, session: Session, player: Player) {
 		self.track = track
@@ -78,9 +79,9 @@ struct TrackContextMenu: View {
 			Group {
 				if favoritesState.contains(track: track) {
 					Button {
-						Task {
+						handleError.task {
 							logger.debug("Remove from Favorites")
-							if await favoritesState.removeTrack(trackId: track.id) {
+							if try await favoritesState.removeTrack(trackId: track.id) {
 								offline.asyncSyncFavoriteTracks()
 								viewState.refreshCurrentView(ifShowing: .favoriteTracks)
 							}
@@ -90,9 +91,9 @@ struct TrackContextMenu: View {
 					}
 				} else {
 					Button {
-						Task {
+						handleError.task {
 							logger.debug("Add to Favorites")
-							if await favoritesState.addTrack(trackId: track.id) {
+							if try await favoritesState.addTrack(trackId: track.id) {
 								offline.asyncSyncFavoriteTracks()
 								viewState.refreshCurrentView(ifShowing: .favoriteTracks)
 							}

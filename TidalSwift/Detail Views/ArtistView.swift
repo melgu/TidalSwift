@@ -33,6 +33,7 @@ struct ArtistView: View {
 	
 	@State private var bottomSectionType: BottomSectionType = .albums
 	@Environment(FavoritesState.self) private var favoritesState
+	@Environment(\.handleError) private var handleError
 	
 	init(session: Session, player: Player, viewState: ViewState) {
 		self.session = session
@@ -131,14 +132,14 @@ struct ArtistView: View {
 					#endif
 					Button {
 						if favoritesState.contains(artist: artist) {
-							Task {
+							handleError.task {
 								logger.debug("Remove from Favorites")
-								await favoritesState.removeArtist(artistId: artist.id)
+								try await favoritesState.removeArtist(artistId: artist.id)
 							}
 						} else {
-							Task {
+							handleError.task {
 								logger.debug("Add to Favorites")
-								await favoritesState.addArtist(artistId: artist.id)
+								try await favoritesState.addArtist(artistId: artist.id)
 							}
 						}
 					} label: {

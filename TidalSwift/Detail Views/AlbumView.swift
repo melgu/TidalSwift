@@ -19,6 +19,7 @@ struct AlbumView: View {
 	@Environment(ViewState.self) private var viewState
 	@Environment(Offline.self) private var offline
 	@Environment(FavoritesState.self) private var favoritesState
+	@Environment(\.handleError) private var handleError
 	
 	/// While the album's tracks are loaded to add it to offline
 	@State private var cloudPressed: Bool = false
@@ -84,14 +85,14 @@ struct AlbumView: View {
 										#endif
 										Button {
 											if favoritesState.contains(album: album) {
-												Task {
+												handleError.task {
 													logger.debug("Remove from Favorites")
-													await favoritesState.removeAlbum(albumId: album.id)
+													try await favoritesState.removeAlbum(albumId: album.id)
 												}
 											} else {
-												Task {
+												handleError.task {
 													logger.debug("Add to Favorites")
-													await favoritesState.addAlbum(albumId: album.id)
+													try await favoritesState.addAlbum(albumId: album.id)
 												}
 											}
 										} label: {

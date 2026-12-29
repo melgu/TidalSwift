@@ -125,6 +125,7 @@ private struct VideoRow: View {
 	@Environment(ViewState.self) private var viewState
 	@Environment(Offline.self) private var offline
 	@Environment(FavoritesState.self) private var favoritesState
+	@Environment(\.handleError) private var handleError
 	
 	private var widths: ColumnWidths {
 		ColumnWidths(showArtist: showArtist, showAlbum: showAlbum)
@@ -186,15 +187,15 @@ private struct VideoRow: View {
 							.secondaryIconColor()
 					}
 					Button {
-						Task {
+						handleError.task {
 							if favoritesState.contains(video: video) {
 								logger.debug("Remove video from Favorites")
-								if await favoritesState.removeVideo(videoId: video.id) {
+								if try await favoritesState.removeVideo(videoId: video.id) {
 									viewState.refreshCurrentView(ifShowing: .favoriteVideos)
 								}
 							} else {
 								logger.debug("Add video to Favorites")
-								await favoritesState.addVideo(videoId: video.id)
+								try await favoritesState.addVideo(videoId: video.id)
 							}
 						}
 					} label: {
@@ -226,6 +227,7 @@ private struct TrackRow: View {
 	@Environment(QueueInfo.self) private var queueInfo
 	@Environment(Offline.self) private var offline
 	@Environment(FavoritesState.self) private var favoritesState
+	@Environment(\.handleError) private var handleError
 	
 	init(track: Track, showCover: Bool = false, showArtist: Bool, showAlbum: Bool,
 		 trackNumber: Int? = nil, session: Session) {
@@ -327,16 +329,16 @@ private struct TrackRow: View {
 					Button {
 						if favoritesState.contains(track: track) {
 							logger.debug("Remove from Favorites")
-							Task {
-								if await favoritesState.removeTrack(trackId: track.id) {
+							handleError.task {
+								if try await favoritesState.removeTrack(trackId: track.id) {
 									offline.asyncSyncFavoriteTracks()
 									viewState.refreshCurrentView(ifShowing: .favoriteTracks)
 								}
 							}
 						} else {
 							logger.debug("Add to Favorites")
-							Task {
-								if await favoritesState.addTrack(trackId: track.id) {
+							handleError.task {
+								if try await favoritesState.addTrack(trackId: track.id) {
 									offline.asyncSyncFavoriteTracks()
 									viewState.refreshCurrentView(ifShowing: .favoriteTracks)
 								}

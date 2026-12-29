@@ -20,6 +20,7 @@ struct ArtistContextMenu: View {
 	@Environment(ViewState.self) private var viewState
 	@Environment(Offline.self) private var offline
 	@Environment(FavoritesState.self) private var favoritesState
+	@Environment(\.handleError) private var handleError
 	
 	var body: some View {
 		Group {
@@ -42,9 +43,9 @@ struct ArtistContextMenu: View {
 			Group {
 				if favoritesState.contains(artist: artist) {
 					Button {
-						Task {
+						handleError.task {
 							logger.debug("Remove from Favorites")
-							if await favoritesState.removeArtist(artistId: artist.id) {
+							if try await favoritesState.removeArtist(artistId: artist.id) {
 								viewState.refreshCurrentView(ifShowing: .favoriteArtists)
 							}
 						}
@@ -53,9 +54,9 @@ struct ArtistContextMenu: View {
 					}
 				} else {
 					Button {
-						Task {
+						handleError.task {
 							logger.debug("Add to Favorites")
-							await favoritesState.addArtist(artistId: artist.id)
+							try await favoritesState.addArtist(artistId: artist.id)
 						}
 					} label: {
 						Text("Add to Favorites")

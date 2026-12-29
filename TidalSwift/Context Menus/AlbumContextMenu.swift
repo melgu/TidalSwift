@@ -21,6 +21,7 @@ struct AlbumContextMenu: View {
 	@Environment(PlaylistEditingValues.self) private var playlistEditingValues
 	@Environment(Offline.self) private var offline
 	@Environment(FavoritesState.self) private var favoritesState
+	@Environment(\.handleError) private var handleError
 	
 	/// Read when the menu is built, which a value loaded in .task would be too late for
 	private var isOffline: Bool {
@@ -67,9 +68,9 @@ struct AlbumContextMenu: View {
 			Group {
 				if favoritesState.contains(album: album) {
 					Button {
-						Task {
+						handleError.task {
 							logger.debug("Remove from Favorites")
-							if await favoritesState.removeAlbum(albumId: album.id) {
+							if try await favoritesState.removeAlbum(albumId: album.id) {
 								viewState.refreshCurrentView(ifShowing: .favoriteAlbums)
 							}
 						}
@@ -78,9 +79,9 @@ struct AlbumContextMenu: View {
 					}
 				} else {
 					Button {
-						Task {
+						handleError.task {
 							logger.debug("Add to Favorites")
-							await favoritesState.addAlbum(albumId: album.id)
+							try await favoritesState.addAlbum(albumId: album.id)
 						}
 					} label: {
 						Text("Add to Favorites")

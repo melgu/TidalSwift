@@ -21,6 +21,9 @@ struct ContentView: View {
 	let session: Session
 	let player: Player
 	
+	@Environment(TidalSwiftAppModel.self) private var appModel
+	@Environment(\.handleError) private var handleError
+	
 	var body: some View {
 		TopDetailView(session: session, player: player)
 			.environment(viewState)
@@ -57,6 +60,9 @@ struct ContentView: View {
 				}
 			})
 			#endif
+			.onAppear {
+				appModel.handleError = handleError
+			}
 			.task {
 				do {
 					try await session.refreshAccessTokenIfNeeded()
