@@ -10,9 +10,9 @@ import TidalSwiftLib
 
 /// Plays silence instead of tracks
 final class FakePlayerSource: PlayerSource {
-	/// Tracks Tidal has no stream for
+	/// Tracks and videos Tidal has no stream for
 	var unavailable: Set<Int> = []
-	/// Tracks that keep loading until they are taken out
+	/// Tracks and videos that keep loading until they are taken out
 	var blocked: Set<Int> = []
 	private(set) var requests: [Int] = []
 	
@@ -50,7 +50,14 @@ final class FakePlayerSource: PlayerSource {
 	}
 	
 	func playbackUrl(for video: Video) async -> URL? {
-		nil
+		while blocked.contains(video.id) {
+			try? await Task.sleep(for: .milliseconds(5))
+		}
+		return unavailable.contains(video.id) ? nil : Self.url(ofVideo: video.id)
+	}
+	
+	static func url(ofVideo id: Int) -> URL {
+		URL(filePath: "/\(id).mp4")
 	}
 	
 	func tracks(of playlist: Playlist) async -> [Track]? {
@@ -95,6 +102,21 @@ final class FakeNowPlayingCenter: NowPlayingCenter {
 	func clear() {
 		trackId = nil
 		isPlaying = false
+	}
+}
+
+/// Records the video, instead of opening a window
+final class FakeVideoScreen: VideoScreen {
+	private(set) var current: URL?
+	private(set) var shown: [URL] = []
+	
+	func show(_ url: URL, title: String, volume: Float) {
+		current = url
+		shown.append(url)
+	}
+	
+	func close() {
+		current = nil
 	}
 }
 

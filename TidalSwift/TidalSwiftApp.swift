@@ -165,9 +165,15 @@ final class TidalSwiftAppModel {
 		
 		let preferDolbyAtmos = UserDefaults.standard.bool(forKey: "preferDolbyAtmos")
 		// Only High is offered, so a stored Low or Low 320 falls back to it as well
+		#if canImport(AppKit)
+		let videoScreen: VideoScreen? = VideoPlayerController()
+		#else
+		let videoScreen: VideoScreen? = nil
+		#endif
 		player = Player(
 			source: LibraryPlayerSource(session: session, offline: offline),
 			nowPlaying: NowPlaying(session: session),
+			videoScreen: videoScreen,
 			audioQuality: .high,
 			preferDolbyAtmos: preferDolbyAtmos
 		)

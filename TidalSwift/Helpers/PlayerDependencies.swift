@@ -30,6 +30,14 @@ protocol NowPlayingCenter {
 	func clear()
 }
 
+/// Shows one video at a time, apart from the queue
+protocol VideoScreen {
+	/// Replaces the current video, if there is one
+	func show(_ url: URL, title: String, volume: Float)
+	/// Also stops the video
+	func close()
+}
+
 struct PlayerCommands {
 	let play: @MainActor () -> Void
 	let pause: @MainActor () -> Void

@@ -15,13 +15,15 @@ private let logger = Logger(category: "Player")
 
 @Observable
 class Player {
-	let source: PlayerSource
+	private let source: PlayerSource
 	private var autoplayAfterAddNow: Bool
 	
 	private let avPlayer = AVPlayer()
 	public let playbackInfo = PlaybackInfo()
 	public let queueInfo = QueueInfo()
 	@ObservationIgnored private let nowPlaying: NowPlayingCenter
+	/// Nil where videos can't be played yet
+	private let videoScreen: VideoScreen?
 	
 	@ObservationIgnored private var timeObserverToken: Any?
 	@ObservationIgnored private var lyricsTimeObserverToken: Any?
@@ -33,6 +35,8 @@ class Player {
 	@ObservationIgnored private var failedItems = 0
 	// Incremented on every item change, so outdated async loads can be discarded
 	@ObservationIgnored private var itemLoadID = 0
+	// The same for videos, also incremented when the music starts
+	@ObservationIgnored private var videoLoadID = 0
 	@ObservationIgnored private var isFetchingStream = false
 	@ObservationIgnored private var itemStatusObservation: NSKeyValueObservation?
 	@ObservationIgnored private var timeControlStatusObservation: NSKeyValueObservation?
@@ -45,13 +49,14 @@ class Player {
 	private(set) var nextAudioQuality: AudioQuality
 	private(set) var preferDolbyAtmos: Bool
 	
-	init(source: PlayerSource, nowPlaying: NowPlayingCenter, audioQuality: AudioQuality, preferDolbyAtmos: Bool = false, autoplayAfterAddNow: Bool = true) {
+	init(source: PlayerSource, nowPlaying: NowPlayingCenter, videoScreen: VideoScreen? = nil, audioQuality: AudioQuality, preferDolbyAtmos: Bool = false, autoplayAfterAddNow: Bool = true) {
 		self.source = source
 		self.currentAudioQuality = audioQuality
 		self.nextAudioQuality = audioQuality
 		self.preferDolbyAtmos = preferDolbyAtmos
 		self.autoplayAfterAddNow = autoplayAfterAddNow
 		self.nowPlaying = nowPlaying
+		self.videoScreen = videoScreen
 		
 		timeObserverToken = avPlayer.addPeriodicTimeObserver(forInterval: CMTime(seconds: 1, preferredTimescale: 1), queue: nil) { [weak self] _ in
 			if let self {
@@ -152,7 +157,39 @@ class Player {
 		self.preferDolbyAtmos = preferDolbyAtmos
 	}
 	
+	/// Closes the video, so the music doesn't play at the same time
 	func play() {
+		guard !queueInfo.queue.isEmpty else {
+			return
+		}
+		videoLoadID += 1
+		videoScreen?.close()
+		startPlaying()
+	}
+	
+	/// Opens a video in place of the current one and pauses the music. Returns false if it can't be played.
+	@discardableResult
+	func play(video: Video) async -> Bool {
+		logger.debug("Play Video: \(video.title)")
+		guard let videoScreen else {
+			return false
+		}
+		videoLoadID += 1
+		let loadID = videoLoadID
+		guard let url = await source.playbackUrl(for: video) else {
+			logger.error("No URL to play video \(video.id)")
+			return false
+		}
+		// Something else was started while this one was loading
+		guard loadID == videoLoadID else {
+			return true
+		}
+		pause()
+		videoScreen.show(url, title: "\(video.title) - \(video.artists.formArtistString())", volume: playbackInfo.volume)
+		return true
+	}
+	
+	private func startPlaying() {
 		if !queueInfo.queue.isEmpty {
 //			print("Play: \(playbackInfo.queue[playbackInfo.currentIndex].track.title)")
 			avPlayer.play()
@@ -338,7 +375,8 @@ class Player {
 		
 		nowPlaying.update(track: track)
 		if playbackInfo.playing {
-			play()
+			// Not play(), as the queue moving on isn't a reason to drop a video that is about to open
+			startPlaying()
 		} else {
 			nowPlaying.update(playing: false, elapsed: 0)
 		}
