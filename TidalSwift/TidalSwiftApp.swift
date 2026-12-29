@@ -375,46 +375,16 @@ final class TidalSwiftAppModel {
 	// MARK: Persisting
 	
 	private func restorePlaybackState() {
-		if let data = UserDefaults.standard.data(forKey: "PlaybackInfo") {
-			if let codablePI = try? JSONDecoder().decode(CodablePlaybackInfo.self, from: data) {
-				player.playbackInfo.volume = codablePI.volume
-				player.playbackInfo.shuffle = codablePI.shuffle
-				player.playbackInfo.repeatState = codablePI.repeatState
-				player.playbackInfo.pauseAfter = codablePI.pauseAfter
-				
-				player.queueInfo.restore(queue: codablePI.queue, nonShuffledQueue: codablePI.nonShuffledQueue)
-				player.queueInfo.history = codablePI.history
-				player.queueInfo.maxHistoryItems = codablePI.maxHistoryItems
-				
-				player.play(atIndex: codablePI.currentIndex)
-				player.pause()
-			}
+		if let data = UserDefaults.standard.data(forKey: "PlaybackInfo"),
+		   let stored = try? JSONDecoder().decode(CodablePlaybackInfo.self, from: data) {
+			player.restore(stored)
 		}
 	}
 	
 	private func restoreSortingState() {
-		if let data = UserDefaults.standard.data(forKey: "SortingState") {
-			if let codableSS = try? JSONDecoder().decode(CodableSortingState.self, from: data) {
-				sortingState.favoritePlaylistSorting = codableSS.favoritePlaylistSorting
-				sortingState.favoritePlaylistReversed = codableSS.favoritePlaylistReversed
-				sortingState.favoriteAlbumSorting = codableSS.favoriteAlbumSorting
-				sortingState.favoriteAlbumReversed = codableSS.favoriteAlbumReversed
-				sortingState.favoriteTrackSorting = codableSS.favoriteTrackSorting
-				sortingState.favoriteTrackReversed = codableSS.favoriteTrackReversed
-				sortingState.favoriteVideoSorting = codableSS.favoriteVideoSorting
-				sortingState.favoriteVideoReversed = codableSS.favoriteVideoReversed
-				sortingState.favoriteArtistSorting = codableSS.favoriteArtistSorting
-				sortingState.favoriteArtistReversed = codableSS.favoriteArtistReversed
-				sortingState.offlinePlaylistSorting = codableSS.offlinePlaylistSorting
-				sortingState.offlinePlaylistReversed = codableSS.offlinePlaylistReversed
-				sortingState.offlineAlbumSorting = codableSS.offlineAlbumSorting
-				sortingState.offlineAlbumReversed = codableSS.offlineAlbumReversed
-				sortingState.offlineTrackSorting = codableSS.offlineTrackSorting
-				sortingState.offlineTrackReversed = codableSS.offlineTrackReversed
-				sortingState.offlineVideoSorting = codableSS.offlineVideoSorting ?? .dateAdded
-				sortingState.offlineVideoReversed = codableSS.offlineVideoReversed ?? false
-				sortingState.favoritePlaylistShowsFolders = codableSS.favoritePlaylistShowsFolders ?? true
-			}
+		if let data = UserDefaults.standard.data(forKey: "SortingState"),
+		   let stored = try? JSONDecoder().decode(CodableSortingState.self, from: data) {
+			sortingState.restore(stored)
 		}
 	}
 	
@@ -445,21 +415,6 @@ final class TidalSwiftAppModel {
 		}
 	}
 	
-	private var codablePlaybackInfo: CodablePlaybackInfo {
-		CodablePlaybackInfo(
-			fraction: player.playbackInfo.fraction,
-			volume: player.playbackInfo.volume,
-			shuffle: player.playbackInfo.shuffle,
-			repeatState: player.playbackInfo.repeatState,
-			pauseAfter: player.playbackInfo.pauseAfter,
-			nonShuffledQueue: player.queueInfo.nonShuffledQueue,
-			queue: player.queueInfo.queue,
-			currentIndex: player.queueInfo.currentIndex,
-			history: player.queueInfo.history,
-			maxHistoryItems: player.queueInfo.maxHistoryItems
-		)
-	}
-	
 	private func savePlaybackSettings() {
 		UserDefaults.standard.set(player.nextAudioQuality.rawValue, forKey: "audioQuality")
 		UserDefaults.standard.set(player.preferDolbyAtmos, forKey: "preferDolbyAtmos")
@@ -472,28 +427,7 @@ final class TidalSwiftAppModel {
 	}
 	
 	private func saveFavoritesSortingState() {
-		let codableSS = CodableSortingState(
-			favoritePlaylistSorting: sortingState.favoritePlaylistSorting,
-			favoritePlaylistReversed: sortingState.favoritePlaylistReversed,
-			favoriteAlbumSorting: sortingState.favoriteAlbumSorting,
-			favoriteAlbumReversed: sortingState.favoriteAlbumReversed,
-			favoriteTrackSorting: sortingState.favoriteTrackSorting,
-			favoriteTrackReversed: sortingState.favoriteTrackReversed,
-			favoriteVideoSorting: sortingState.favoriteVideoSorting,
-			favoriteVideoReversed: sortingState.favoriteVideoReversed,
-			favoriteArtistSorting: sortingState.favoriteArtistSorting,
-			favoriteArtistReversed: sortingState.favoriteArtistReversed,
-			offlinePlaylistSorting: sortingState.offlinePlaylistSorting,
-			offlinePlaylistReversed: sortingState.offlinePlaylistReversed,
-			offlineAlbumSorting: sortingState.offlineAlbumSorting,
-			offlineAlbumReversed: sortingState.offlineAlbumReversed,
-			offlineTrackSorting: sortingState.offlineTrackSorting,
-			offlineTrackReversed: sortingState.offlineTrackReversed,
-			offlineVideoSorting: sortingState.offlineVideoSorting,
-			offlineVideoReversed: sortingState.offlineVideoReversed,
-			favoritePlaylistShowsFolders: sortingState.favoritePlaylistShowsFolders
-		)
-		save(codableSS, forKey: "SortingState")
+		save(sortingState.codable, forKey: "SortingState")
 	}
 	
 	private func save(_ value: some Encodable, forKey key: String) {
@@ -548,7 +482,7 @@ final class TidalSwiftAppModel {
 		}
 		backgroundSaves = [:]
 		saveSettings()
-		save(codablePlaybackInfo, forKey: "PlaybackInfo")
+		save(player.codable, forKey: "PlaybackInfo")
 		save(viewState.stack.map(\.withoutContent), forKey: "ViewStateStack")
 		save(viewState.history.map(\.withoutContent), forKey: "ViewStateHistory")
 	}
@@ -557,7 +491,7 @@ final class TidalSwiftAppModel {
 	func saveStateInBackground() {
 		saveSettings()
 		Task {
-			await saveInBackground(codablePlaybackInfo, forKey: "PlaybackInfo")
+			await saveInBackground(player.codable, forKey: "PlaybackInfo")
 			await saveInBackground(viewState.stack.map(\.withoutContent), forKey: "ViewStateStack")
 			await saveInBackground(viewState.history.map(\.withoutContent), forKey: "ViewStateHistory")
 			await saveCacheInBackground()
@@ -599,7 +533,7 @@ final class TidalSwiftAppModel {
 			player.playbackInfo.hasUnsavedChanges = false
 			player.queueInfo.hasUnsavedChanges = false
 			savePlaybackSettings()
-			await saveInBackground(codablePlaybackInfo, forKey: "PlaybackInfo")
+			await saveInBackground(player.codable, forKey: "PlaybackInfo")
 		}
 		if viewState.hasUnsavedChanges {
 			viewState.hasUnsavedChanges = false

@@ -31,6 +31,7 @@
 				Helpers/PlayerDependencies.swift,
 				Helpers/QueueInfo.swift,
 				Helpers/SecondsToHoursMinutesSecondsString.swift,
+				Helpers/SortingState.swift,
 				Helpers/SyncScheduler.swift,
 				Helpers/TidalSwiftView.swift,
 				Helpers/ViewCache.swift,

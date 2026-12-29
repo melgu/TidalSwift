@@ -149,6 +149,40 @@ class Player {
 		}
 	}
 	
+	// MARK: - Storing
+	
+	var codable: CodablePlaybackInfo {
+		CodablePlaybackInfo(
+			fraction: playbackInfo.fraction,
+			volume: playbackInfo.volume,
+			shuffle: playbackInfo.shuffle,
+			repeatState: playbackInfo.repeatState,
+			pauseAfter: playbackInfo.pauseAfter,
+			nonShuffledQueue: queueInfo.nonShuffledQueue,
+			queue: queueInfo.queue,
+			currentIndex: queueInfo.currentIndex,
+			history: queueInfo.history,
+			maxHistoryItems: queueInfo.maxHistoryItems
+		)
+	}
+	
+	/// Loads the track that was the current one, without playing it
+	func restore(_ stored: CodablePlaybackInfo) {
+		playbackInfo.volume = stored.volume
+		playbackInfo.shuffle = stored.shuffle
+		playbackInfo.repeatState = stored.repeatState
+		playbackInfo.pauseAfter = stored.pauseAfter
+		
+		queueInfo.restore(queue: stored.queue, nonShuffledQueue: stored.nonShuffledQueue)
+		queueInfo.history = stored.history
+		queueInfo.maxHistoryItems = stored.maxHistoryItems
+		
+		play(atIndex: stored.currentIndex)
+		pause()
+	}
+	
+	// MARK: -
+	
 	func setAudioQuality(to audioQuality: AudioQuality) {
 		nextAudioQuality = audioQuality
 	}

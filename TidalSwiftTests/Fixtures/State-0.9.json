@@ -1,0 +1,20 @@
+{
+  "SortingState" : {
+    "favoriteAlbumReversed" : false,
+    "favoriteAlbumSorting" : 3,
+    "favoriteArtistReversed" : true,
+    "favoriteArtistSorting" : 1,
+    "favoritePlaylistReversed" : true,
+    "favoritePlaylistSorting" : 2,
+    "favoriteTrackReversed" : true,
+    "favoriteTrackSorting" : 6,
+    "favoriteVideoReversed" : false,
+    "favoriteVideoSorting" : 5,
+    "offlineAlbumReversed" : true,
+    "offlineAlbumSorting" : 2,
+    "offlinePlaylistReversed" : false,
+    "offlinePlaylistSorting" : 6,
+    "offlineTrackReversed" : true,
+    "offlineTrackSorting" : 3
+  }
+}

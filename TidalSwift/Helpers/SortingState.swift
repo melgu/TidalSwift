@@ -43,6 +43,54 @@ final class SortingState {
 	var offlineVideoReversed: Bool = false { didSet { hasUnsavedChanges = true } }
 	
 	@ObservationIgnored var hasUnsavedChanges = false
+	
+	// MARK: - Storing
+	
+	var codable: CodableSortingState {
+		CodableSortingState(
+			favoritePlaylistSorting: favoritePlaylistSorting,
+			favoritePlaylistReversed: favoritePlaylistReversed,
+			favoriteAlbumSorting: favoriteAlbumSorting,
+			favoriteAlbumReversed: favoriteAlbumReversed,
+			favoriteTrackSorting: favoriteTrackSorting,
+			favoriteTrackReversed: favoriteTrackReversed,
+			favoriteVideoSorting: favoriteVideoSorting,
+			favoriteVideoReversed: favoriteVideoReversed,
+			favoriteArtistSorting: favoriteArtistSorting,
+			favoriteArtistReversed: favoriteArtistReversed,
+			offlinePlaylistSorting: offlinePlaylistSorting,
+			offlinePlaylistReversed: offlinePlaylistReversed,
+			offlineAlbumSorting: offlineAlbumSorting,
+			offlineAlbumReversed: offlineAlbumReversed,
+			offlineTrackSorting: offlineTrackSorting,
+			offlineTrackReversed: offlineTrackReversed,
+			offlineVideoSorting: offlineVideoSorting,
+			offlineVideoReversed: offlineVideoReversed,
+			favoritePlaylistShowsFolders: favoritePlaylistShowsFolders
+		)
+	}
+	
+	func restore(_ stored: CodableSortingState) {
+		favoritePlaylistSorting = stored.favoritePlaylistSorting
+		favoritePlaylistReversed = stored.favoritePlaylistReversed
+		favoriteAlbumSorting = stored.favoriteAlbumSorting
+		favoriteAlbumReversed = stored.favoriteAlbumReversed
+		favoriteTrackSorting = stored.favoriteTrackSorting
+		favoriteTrackReversed = stored.favoriteTrackReversed
+		favoriteVideoSorting = stored.favoriteVideoSorting
+		favoriteVideoReversed = stored.favoriteVideoReversed
+		favoriteArtistSorting = stored.favoriteArtistSorting
+		favoriteArtistReversed = stored.favoriteArtistReversed
+		offlinePlaylistSorting = stored.offlinePlaylistSorting
+		offlinePlaylistReversed = stored.offlinePlaylistReversed
+		offlineAlbumSorting = stored.offlineAlbumSorting
+		offlineAlbumReversed = stored.offlineAlbumReversed
+		offlineTrackSorting = stored.offlineTrackSorting
+		offlineTrackReversed = stored.offlineTrackReversed
+		offlineVideoSorting = stored.offlineVideoSorting ?? .dateAdded
+		offlineVideoReversed = stored.offlineVideoReversed ?? false
+		favoritePlaylistShowsFolders = stored.favoritePlaylistShowsFolders ?? true
+	}
 }
 
 struct CodableSortingState: Codable {

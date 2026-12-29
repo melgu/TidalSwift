@@ -1,0 +1,687 @@
+{
+  "PlaybackInfo" : {
+    "currentIndex" : 1,
+    "fraction" : 0.25,
+    "history" : [
+      {
+        "album" : {
+          "allowStreaming" : true,
+          "artist" : {
+            "artistTypes" : [
+              "ARTIST"
+            ],
+            "id" : 7,
+            "name" : "Example Artist",
+            "picture" : "00000000-0000-0000-0000-000000000007",
+            "popularity" : 50,
+            "type" : "MAIN",
+            "url" : "http://www.tidal.com/artist/7"
+          },
+          "artists" : [
+            {
+              "artistTypes" : [
+                "ARTIST"
+              ],
+              "id" : 7,
+              "name" : "Example Artist",
+              "picture" : "00000000-0000-0000-0000-000000000007",
+              "popularity" : 50,
+              "type" : "MAIN",
+              "url" : "http://www.tidal.com/artist/7"
+            }
+          ],
+          "audioModes" : [
+            "STEREO"
+          ],
+          "audioQuality" : "LOSSLESS",
+          "copyright" : "Example",
+          "cover" : "00000000-0000-0000-0000-000000000201",
+          "duration" : 600,
+          "explicit" : false,
+          "id" : 201,
+          "mediaMetadata" : {
+            "tags" : [
+              "LOSSLESS",
+              "HIRES_LOSSLESS"
+            ]
+          },
+          "numberOfTracks" : 3,
+          "numberOfVideos" : 0,
+          "numberOfVolumes" : 1,
+          "popularity" : 40,
+          "premiumStreamingOnly" : false,
+          "releaseDate" : 600000000,
+          "streamReady" : true,
+          "streamStartDate" : 600000000,
+          "title" : "Example Album",
+          "type" : "ALBUM",
+          "upc" : "000000000201",
+          "url" : "http://www.tidal.com/album/201",
+          "version" : "Deluxe"
+        },
+        "allowStreaming" : true,
+        "artist" : {
+          "artistTypes" : [
+            "ARTIST"
+          ],
+          "id" : 7,
+          "name" : "Example Artist",
+          "picture" : "00000000-0000-0000-0000-000000000007",
+          "popularity" : 50,
+          "type" : "MAIN",
+          "url" : "http://www.tidal.com/artist/7"
+        },
+        "artists" : [
+          {
+            "artistTypes" : [
+              "ARTIST"
+            ],
+            "id" : 7,
+            "name" : "Example Artist",
+            "picture" : "00000000-0000-0000-0000-000000000007",
+            "popularity" : 50,
+            "type" : "MAIN",
+            "url" : "http://www.tidal.com/artist/7"
+          }
+        ],
+        "audioModes" : [
+          "DOLBY_ATMOS",
+          "STEREO"
+        ],
+        "audioQuality" : "LOSSLESS",
+        "copyright" : "Example",
+        "dateAdded" : 610000000,
+        "description" : "Example",
+        "duration" : 200,
+        "editable" : false,
+        "explicit" : true,
+        "id" : 101,
+        "index" : 0,
+        "isrc" : "XX0000000101",
+        "itemUuid" : "00000000-0000-0000-0000-000000000101",
+        "mediaMetadata" : {
+          "tags" : [
+            "LOSSLESS"
+          ]
+        },
+        "mixes" : {
+          "TRACK_MIX" : "example"
+        },
+        "peak" : 0.98,
+        "popularity" : 30,
+        "premiumStreamingOnly" : false,
+        "replayGain" : -6.5,
+        "streamReady" : true,
+        "streamStartDate" : 600000000,
+        "title" : "Track 101",
+        "trackNumber" : 1,
+        "url" : "http://www.tidal.com/track/101",
+        "version" : "Live",
+        "volumeNumber" : 1
+      },
+      {
+        "album" : {
+          "id" : 202,
+          "title" : "Other Album"
+        },
+        "allowStreaming" : true,
+        "artists" : [
+          {
+            "id" : 8,
+            "name" : "Other Artist"
+          }
+        ],
+        "duration" : 200,
+        "editable" : false,
+        "explicit" : false,
+        "id" : 102,
+        "popularity" : 0,
+        "replayGain" : 0,
+        "streamReady" : true,
+        "title" : "Track 102",
+        "trackNumber" : 1,
+        "url" : "http://www.tidal.com/track/102",
+        "volumeNumber" : 1
+      }
+    ],
+    "maxHistoryItems" : 50,
+    "nonShuffledQueue" : [
+      {
+        "album" : {
+          "allowStreaming" : true,
+          "artist" : {
+            "artistTypes" : [
+              "ARTIST"
+            ],
+            "id" : 7,
+            "name" : "Example Artist",
+            "picture" : "00000000-0000-0000-0000-000000000007",
+            "popularity" : 50,
+            "type" : "MAIN",
+            "url" : "http://www.tidal.com/artist/7"
+          },
+          "artists" : [
+            {
+              "artistTypes" : [
+                "ARTIST"
+              ],
+              "id" : 7,
+              "name" : "Example Artist",
+              "picture" : "00000000-0000-0000-0000-000000000007",
+              "popularity" : 50,
+              "type" : "MAIN",
+              "url" : "http://www.tidal.com/artist/7"
+            }
+          ],
+          "audioModes" : [
+            "STEREO"
+          ],
+          "audioQuality" : "LOSSLESS",
+          "copyright" : "Example",
+          "cover" : "00000000-0000-0000-0000-000000000201",
+          "duration" : 600,
+          "explicit" : false,
+          "id" : 201,
+          "mediaMetadata" : {
+            "tags" : [
+              "LOSSLESS",
+              "HIRES_LOSSLESS"
+            ]
+          },
+          "numberOfTracks" : 3,
+          "numberOfVideos" : 0,
+          "numberOfVolumes" : 1,
+          "popularity" : 40,
+          "premiumStreamingOnly" : false,
+          "releaseDate" : 600000000,
+          "streamReady" : true,
+          "streamStartDate" : 600000000,
+          "title" : "Example Album",
+          "type" : "ALBUM",
+          "upc" : "000000000201",
+          "url" : "http://www.tidal.com/album/201",
+          "version" : "Deluxe"
+        },
+        "allowStreaming" : true,
+        "artist" : {
+          "artistTypes" : [
+            "ARTIST"
+          ],
+          "id" : 7,
+          "name" : "Example Artist",
+          "picture" : "00000000-0000-0000-0000-000000000007",
+          "popularity" : 50,
+          "type" : "MAIN",
+          "url" : "http://www.tidal.com/artist/7"
+        },
+        "artists" : [
+          {
+            "artistTypes" : [
+              "ARTIST"
+            ],
+            "id" : 7,
+            "name" : "Example Artist",
+            "picture" : "00000000-0000-0000-0000-000000000007",
+            "popularity" : 50,
+            "type" : "MAIN",
+            "url" : "http://www.tidal.com/artist/7"
+          }
+        ],
+        "audioModes" : [
+          "DOLBY_ATMOS",
+          "STEREO"
+        ],
+        "audioQuality" : "LOSSLESS",
+        "copyright" : "Example",
+        "dateAdded" : 610000000,
+        "description" : "Example",
+        "duration" : 200,
+        "editable" : false,
+        "explicit" : true,
+        "id" : 101,
+        "index" : 0,
+        "isrc" : "XX0000000101",
+        "itemUuid" : "00000000-0000-0000-0000-000000000101",
+        "mediaMetadata" : {
+          "tags" : [
+            "LOSSLESS"
+          ]
+        },
+        "mixes" : {
+          "TRACK_MIX" : "example"
+        },
+        "peak" : 0.98,
+        "popularity" : 30,
+        "premiumStreamingOnly" : false,
+        "replayGain" : -6.5,
+        "streamReady" : true,
+        "streamStartDate" : 600000000,
+        "title" : "Track 101",
+        "trackNumber" : 1,
+        "url" : "http://www.tidal.com/track/101",
+        "version" : "Live",
+        "volumeNumber" : 1
+      },
+      {
+        "album" : {
+          "id" : 202,
+          "title" : "Other Album"
+        },
+        "allowStreaming" : true,
+        "artists" : [
+          {
+            "id" : 8,
+            "name" : "Other Artist"
+          }
+        ],
+        "duration" : 200,
+        "editable" : false,
+        "explicit" : false,
+        "id" : 102,
+        "popularity" : 0,
+        "replayGain" : 0,
+        "streamReady" : true,
+        "title" : "Track 102",
+        "trackNumber" : 1,
+        "url" : "http://www.tidal.com/track/102",
+        "volumeNumber" : 1
+      },
+      {
+        "album" : {
+          "allowStreaming" : true,
+          "artist" : {
+            "artistTypes" : [
+              "ARTIST"
+            ],
+            "id" : 7,
+            "name" : "Example Artist",
+            "picture" : "00000000-0000-0000-0000-000000000007",
+            "popularity" : 50,
+            "type" : "MAIN",
+            "url" : "http://www.tidal.com/artist/7"
+          },
+          "artists" : [
+            {
+              "artistTypes" : [
+                "ARTIST"
+              ],
+              "id" : 7,
+              "name" : "Example Artist",
+              "picture" : "00000000-0000-0000-0000-000000000007",
+              "popularity" : 50,
+              "type" : "MAIN",
+              "url" : "http://www.tidal.com/artist/7"
+            }
+          ],
+          "audioModes" : [
+            "STEREO"
+          ],
+          "audioQuality" : "LOSSLESS",
+          "copyright" : "Example",
+          "cover" : "00000000-0000-0000-0000-000000000201",
+          "duration" : 600,
+          "explicit" : false,
+          "id" : 201,
+          "mediaMetadata" : {
+            "tags" : [
+              "LOSSLESS",
+              "HIRES_LOSSLESS"
+            ]
+          },
+          "numberOfTracks" : 3,
+          "numberOfVideos" : 0,
+          "numberOfVolumes" : 1,
+          "popularity" : 40,
+          "premiumStreamingOnly" : false,
+          "releaseDate" : 600000000,
+          "streamReady" : true,
+          "streamStartDate" : 600000000,
+          "title" : "Example Album",
+          "type" : "ALBUM",
+          "upc" : "000000000201",
+          "url" : "http://www.tidal.com/album/201",
+          "version" : "Deluxe"
+        },
+        "allowStreaming" : true,
+        "artist" : {
+          "artistTypes" : [
+            "ARTIST"
+          ],
+          "id" : 7,
+          "name" : "Example Artist",
+          "picture" : "00000000-0000-0000-0000-000000000007",
+          "popularity" : 50,
+          "type" : "MAIN",
+          "url" : "http://www.tidal.com/artist/7"
+        },
+        "artists" : [
+          {
+            "artistTypes" : [
+              "ARTIST"
+            ],
+            "id" : 7,
+            "name" : "Example Artist",
+            "picture" : "00000000-0000-0000-0000-000000000007",
+            "popularity" : 50,
+            "type" : "MAIN",
+            "url" : "http://www.tidal.com/artist/7"
+          }
+        ],
+        "audioModes" : [
+          "STEREO"
+        ],
+        "audioQuality" : "LOSSLESS",
+        "copyright" : "Example",
+        "dateAdded" : 610000000,
+        "description" : "Example",
+        "duration" : 200,
+        "editable" : false,
+        "explicit" : true,
+        "id" : 103,
+        "index" : 0,
+        "isrc" : "XX0000000103",
+        "itemUuid" : "00000000-0000-0000-0000-000000000103",
+        "mediaMetadata" : {
+          "tags" : [
+            "LOSSLESS"
+          ]
+        },
+        "mixes" : {
+          "TRACK_MIX" : "example"
+        },
+        "peak" : 0.98,
+        "popularity" : 30,
+        "premiumStreamingOnly" : false,
+        "replayGain" : -6.5,
+        "streamReady" : true,
+        "streamStartDate" : 600000000,
+        "title" : "Track 103",
+        "trackNumber" : 1,
+        "url" : "http://www.tidal.com/track/103",
+        "version" : "Live",
+        "volumeNumber" : 1
+      }
+    ],
+    "pauseAfter" : true,
+    "queue" : [
+      {
+        "album" : {
+          "id" : 202,
+          "title" : "Other Album"
+        },
+        "allowStreaming" : true,
+        "artists" : [
+          {
+            "id" : 8,
+            "name" : "Other Artist"
+          }
+        ],
+        "duration" : 200,
+        "editable" : false,
+        "explicit" : false,
+        "id" : 102,
+        "popularity" : 0,
+        "replayGain" : 0,
+        "streamReady" : true,
+        "title" : "Track 102",
+        "trackNumber" : 1,
+        "url" : "http://www.tidal.com/track/102",
+        "volumeNumber" : 1
+      },
+      {
+        "album" : {
+          "allowStreaming" : true,
+          "artist" : {
+            "artistTypes" : [
+              "ARTIST"
+            ],
+            "id" : 7,
+            "name" : "Example Artist",
+            "picture" : "00000000-0000-0000-0000-000000000007",
+            "popularity" : 50,
+            "type" : "MAIN",
+            "url" : "http://www.tidal.com/artist/7"
+          },
+          "artists" : [
+            {
+              "artistTypes" : [
+                "ARTIST"
+              ],
+              "id" : 7,
+              "name" : "Example Artist",
+              "picture" : "00000000-0000-0000-0000-000000000007",
+              "popularity" : 50,
+              "type" : "MAIN",
+              "url" : "http://www.tidal.com/artist/7"
+            }
+          ],
+          "audioModes" : [
+            "STEREO"
+          ],
+          "audioQuality" : "LOSSLESS",
+          "copyright" : "Example",
+          "cover" : "00000000-0000-0000-0000-000000000201",
+          "duration" : 600,
+          "explicit" : false,
+          "id" : 201,
+          "mediaMetadata" : {
+            "tags" : [
+              "LOSSLESS",
+              "HIRES_LOSSLESS"
+            ]
+          },
+          "numberOfTracks" : 3,
+          "numberOfVideos" : 0,
+          "numberOfVolumes" : 1,
+          "popularity" : 40,
+          "premiumStreamingOnly" : false,
+          "releaseDate" : 600000000,
+          "streamReady" : true,
+          "streamStartDate" : 600000000,
+          "title" : "Example Album",
+          "type" : "ALBUM",
+          "upc" : "000000000201",
+          "url" : "http://www.tidal.com/album/201",
+          "version" : "Deluxe"
+        },
+        "allowStreaming" : true,
+        "artist" : {
+          "artistTypes" : [
+            "ARTIST"
+          ],
+          "id" : 7,
+          "name" : "Example Artist",
+          "picture" : "00000000-0000-0000-0000-000000000007",
+          "popularity" : 50,
+          "type" : "MAIN",
+          "url" : "http://www.tidal.com/artist/7"
+        },
+        "artists" : [
+          {
+            "artistTypes" : [
+              "ARTIST"
+            ],
+            "id" : 7,
+            "name" : "Example Artist",
+            "picture" : "00000000-0000-0000-0000-000000000007",
+            "popularity" : 50,
+            "type" : "MAIN",
+            "url" : "http://www.tidal.com/artist/7"
+          }
+        ],
+        "audioModes" : [
+          "STEREO"
+        ],
+        "audioQuality" : "LOSSLESS",
+        "copyright" : "Example",
+        "dateAdded" : 610000000,
+        "description" : "Example",
+        "duration" : 200,
+        "editable" : false,
+        "explicit" : true,
+        "id" : 103,
+        "index" : 0,
+        "isrc" : "XX0000000103",
+        "itemUuid" : "00000000-0000-0000-0000-000000000103",
+        "mediaMetadata" : {
+          "tags" : [
+            "LOSSLESS"
+          ]
+        },
+        "mixes" : {
+          "TRACK_MIX" : "example"
+        },
+        "peak" : 0.98,
+        "popularity" : 30,
+        "premiumStreamingOnly" : false,
+        "replayGain" : -6.5,
+        "streamReady" : true,
+        "streamStartDate" : 600000000,
+        "title" : "Track 103",
+        "trackNumber" : 1,
+        "url" : "http://www.tidal.com/track/103",
+        "version" : "Live",
+        "volumeNumber" : 1
+      },
+      {
+        "album" : {
+          "allowStreaming" : true,
+          "artist" : {
+            "artistTypes" : [
+              "ARTIST"
+            ],
+            "id" : 7,
+            "name" : "Example Artist",
+            "picture" : "00000000-0000-0000-0000-000000000007",
+            "popularity" : 50,
+            "type" : "MAIN",
+            "url" : "http://www.tidal.com/artist/7"
+          },
+          "artists" : [
+            {
+              "artistTypes" : [
+                "ARTIST"
+              ],
+              "id" : 7,
+              "name" : "Example Artist",
+              "picture" : "00000000-0000-0000-0000-000000000007",
+              "popularity" : 50,
+              "type" : "MAIN",
+              "url" : "http://www.tidal.com/artist/7"
+            }
+          ],
+          "audioModes" : [
+            "STEREO"
+          ],
+          "audioQuality" : "LOSSLESS",
+          "copyright" : "Example",
+          "cover" : "00000000-0000-0000-0000-000000000201",
+          "duration" : 600,
+          "explicit" : false,
+          "id" : 201,
+          "mediaMetadata" : {
+            "tags" : [
+              "LOSSLESS",
+              "HIRES_LOSSLESS"
+            ]
+          },
+          "numberOfTracks" : 3,
+          "numberOfVideos" : 0,
+          "numberOfVolumes" : 1,
+          "popularity" : 40,
+          "premiumStreamingOnly" : false,
+          "releaseDate" : 600000000,
+          "streamReady" : true,
+          "streamStartDate" : 600000000,
+          "title" : "Example Album",
+          "type" : "ALBUM",
+          "upc" : "000000000201",
+          "url" : "http://www.tidal.com/album/201",
+          "version" : "Deluxe"
+        },
+        "allowStreaming" : true,
+        "artist" : {
+          "artistTypes" : [
+            "ARTIST"
+          ],
+          "id" : 7,
+          "name" : "Example Artist",
+          "picture" : "00000000-0000-0000-0000-000000000007",
+          "popularity" : 50,
+          "type" : "MAIN",
+          "url" : "http://www.tidal.com/artist/7"
+        },
+        "artists" : [
+          {
+            "artistTypes" : [
+              "ARTIST"
+            ],
+            "id" : 7,
+            "name" : "Example Artist",
+            "picture" : "00000000-0000-0000-0000-000000000007",
+            "popularity" : 50,
+            "type" : "MAIN",
+            "url" : "http://www.tidal.com/artist/7"
+          }
+        ],
+        "audioModes" : [
+          "DOLBY_ATMOS",
+          "STEREO"
+        ],
+        "audioQuality" : "LOSSLESS",
+        "copyright" : "Example",
+        "dateAdded" : 610000000,
+        "description" : "Example",
+        "duration" : 200,
+        "editable" : false,
+        "explicit" : true,
+        "id" : 101,
+        "index" : 0,
+        "isrc" : "XX0000000101",
+        "itemUuid" : "00000000-0000-0000-0000-000000000101",
+        "mediaMetadata" : {
+          "tags" : [
+            "LOSSLESS"
+          ]
+        },
+        "mixes" : {
+          "TRACK_MIX" : "example"
+        },
+        "peak" : 0.98,
+        "popularity" : 30,
+        "premiumStreamingOnly" : false,
+        "replayGain" : -6.5,
+        "streamReady" : true,
+        "streamStartDate" : 600000000,
+        "title" : "Track 101",
+        "trackNumber" : 1,
+        "url" : "http://www.tidal.com/track/101",
+        "version" : "Live",
+        "volumeNumber" : 1
+      }
+    ],
+    "repeatState" : 1,
+    "shuffle" : true,
+    "volume" : 0.5
+  },
+  "SortingState" : {
+    "favoriteAlbumReversed" : false,
+    "favoriteAlbumSorting" : 3,
+    "favoriteArtistReversed" : true,
+    "favoriteArtistSorting" : 1,
+    "favoritePlaylistReversed" : true,
+    "favoritePlaylistSorting" : 2,
+    "favoriteTrackReversed" : true,
+    "favoriteTrackSorting" : 6,
+    "favoriteVideoReversed" : false,
+    "favoriteVideoSorting" : 5,
+    "offlineAlbumReversed" : true,
+    "offlineAlbumSorting" : 2,
+    "offlinePlaylistReversed" : false,
+    "offlinePlaylistSorting" : 6,
+    "offlineTrackReversed" : true,
+    "offlineTrackSorting" : 3,
+    "offlineVideoReversed" : true,
+    "offlineVideoSorting" : 4
+  }
+}
