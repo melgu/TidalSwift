@@ -107,6 +107,12 @@ TidalSwift obviously supports the macOS Dark Mode.
 
 
 
+## Contributing
+
+Please read the [contribution guidelines](CONTRIBUTING.md) before opening an issue or pull request. They include the policy on the use of AI.
+
+
+
 ## License
 
 TidalSwift is licensed under the [GNU General Public License v3.0](LICENSE).
