@@ -19,7 +19,6 @@ struct PlaylistView: View {
 	@Environment(ViewState.self) private var viewState
 	@Environment(Offline.self) private var offline
 	@Environment(FavoritesState.self) private var favoritesState
-	@State private var isOffline: Bool = false
 	
 	private var isUserPlaylist: Bool {
 		viewState.stack.last?.playlist?.creator.id == session.userId
@@ -116,20 +115,17 @@ struct PlaylistView: View {
 									Spacer()
 								}
 							}
+							let isOffline = offline.isPlaylistOffline(playlist: playlist)
 							Button {
 								if isOffline {
 									Task {
 										logger.debug("Remove from Offline")
 										await offline.remove(playlist: playlist)
-										isOffline = false
-										viewState.refreshCurrentView()
 									}
 								} else {
 									Task {
 										logger.debug("Add to Offline")
 										await offline.add(playlist: playlist)
-										isOffline = true
-										viewState.refreshCurrentView()
 									}
 								}
 							} label: {
@@ -159,10 +155,6 @@ struct PlaylistView: View {
 				.padding(.top, 40)
 			}
 			BackButton()
-		}
-		.task(id: viewState.stack.last?.playlist?.uuid) {
-			guard let playlist = viewState.stack.last?.playlist else { return }
-			isOffline = offline.isPlaylistOffline(playlist: playlist)
 		}
 	}
 }

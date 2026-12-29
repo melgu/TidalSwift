@@ -17,7 +17,6 @@ struct PlaylistContextMenu: View {
 	let session: Session
 	let player: Player
 	
-	@Environment(ViewState.self) private var viewState
 	@Environment(PlaylistEditingValues.self) private var playlistEditingValues
 	@Environment(Offline.self) private var offline
 	@Environment(FavoritesState.self) private var favoritesState
@@ -104,7 +103,6 @@ struct PlaylistContextMenu: View {
 						Task {
 							logger.debug("Remove from Offline")
 							await offline.remove(playlist: playlist)
-							viewState.refreshCurrentView()
 						}
 					} label: {
 						Text("Remove from Offline")
@@ -114,7 +112,6 @@ struct PlaylistContextMenu: View {
 						Task {
 							logger.debug("Add to Offline")
 							await offline.add(playlist: playlist)
-							viewState.refreshCurrentView()
 						}
 					} label: {
 						Text("Add to Offline")

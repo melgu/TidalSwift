@@ -20,8 +20,8 @@ struct AlbumView: View {
 	@Environment(Offline.self) private var offline
 	@Environment(FavoritesState.self) private var favoritesState
 	
+	/// While the album's tracks are loaded to add it to offline
 	@State private var cloudPressed: Bool = false
-	@State private var isOffline: Bool = false
 	
 	var body: some View {
 		ZStack {
@@ -132,6 +132,7 @@ struct AlbumView: View {
 								}
 							}
 							Group {
+								let isOffline = offline.isAlbumOffline(album: album)
 								if cloudPressed && !isOffline {
 									Image(systemName: "arrow.down.circle.fill")
 										.resizable()
@@ -143,17 +144,13 @@ struct AlbumView: View {
 											Task {
 												logger.debug("Remove from Offline")
 												await offline.remove(album: album)
-												cloudPressed = false
-												isOffline = false
-												viewState.refreshCurrentView()
 											}
 										} else {
 											Task {
 												logger.debug("Add to Offline")
 												cloudPressed = true
 												await offline.add(album: album)
-												isOffline = true
-												viewState.refreshCurrentView()
+												cloudPressed = false
 											}
 										}
 									} label: {
@@ -183,10 +180,6 @@ struct AlbumView: View {
 				.padding(.top, 40)
 			}
 			BackButton()
-		}
-		.task(id: viewState.stack.last?.album?.id) {
-			guard let album = viewState.stack.last?.album else { return }
-			isOffline = offline.isAlbumOffline(album: album)
 		}
 	}
 }

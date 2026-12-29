@@ -105,7 +105,6 @@ struct AlbumContextMenu: View {
 								Task {
 									logger.debug("Remove from Offline")
 									await offline.remove(album: album)
-									viewState.refreshCurrentView()
 								}
 							} label: {
 								Text("Remove from Offline")

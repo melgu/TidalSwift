@@ -109,7 +109,6 @@ struct VideoContextMenu: View {
 						Button {
 							logger.debug("Remove from Offline")
 							offline.remove(video: video)
-							viewState.refreshCurrentView()
 						} label: {
 							Text("Remove from Offline")
 						}
