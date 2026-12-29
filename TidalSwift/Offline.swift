@@ -168,11 +168,42 @@ public final class Offline {
 	
 	// MARK: - Sync
 	
-	private var syncRunning = false
-	private var syncAgain = false
+	private enum CurrentDownload {
+		case track(id: Int)
+		case video(id: Int)
+	}
+	@ObservationIgnored private var currentDownload: CurrentDownload?
 	
-	private func sync(task: DownloadTask) async {
-		// Preparations (e.g. setting syncRunning) happen in asyncSync func beforehand
+	private var isCurrentDownloadNeeded: Bool {
+		switch currentDownload {
+		case .track(let id):
+			db.tracks.contains { $0.id == id }
+		case .video(let id):
+			db.allVideos.contains { $0.id == id }
+		case nil:
+			true
+		}
+	}
+	
+	@ObservationIgnored private lazy var syncScheduler = SyncScheduler { [weak self] in
+		await self?.sync()
+	}
+	
+	/// Doesn't finish the current download if the change made it unnecessary
+	private func asyncSync() {
+		syncScheduler.request(cancelling: !isCurrentDownloadNeeded)
+	}
+	
+	private func sync() async {
+		let task = downloadStatus.startTask(title: "Offline Sync")
+		defer {
+			currentDownload = nil
+			downloadStatus.finishTask(task)
+		}
+		
+		// Can change during the sync, but the files have to be named after what was downloaded
+		let audioQuality = audioQuality
+		let preferDolbyAtmos = preferDolbyAtmos
 		
 		logger.debug("--- Starting Sync ---")
 		
@@ -180,8 +211,6 @@ public final class Offline {
 		let dbTracks = Array(db.tracks)
 		guard let localFiles = localFilesByTrackId() else {
 			displayError(title: "Offline: Sync Error", content: "Couldn't load Tracks from Disk")
-			syncAgain = false
-			syncRunning = false
 			return
 		}
 		// The files can have changed outside of the app
@@ -222,10 +251,16 @@ public final class Offline {
 		}
 		
 		for (index, track) in plan.toDownload.enumerated() {
+			currentDownload = .track(id: track.id)
 			task.track = DownloadTask.Step(title: track.title, index: index + 1, count: plan.toDownload.count)
 			logger.debug("Downloading \(track.title)")
 			let existingFiles = localFiles[track.id] ?? []
-			guard let stream = await track.audioStream(session: session, audioQuality: audioQuality, preferDolbyAtmos: preferDolbyAtmos) else {
+			let loadedStream = await track.audioStream(session: session, audioQuality: audioQuality, preferDolbyAtmos: preferDolbyAtmos)
+			guard !syncScheduler.isOutdated else {
+				logger.debug("--- Stopped Sync, as something changed ---")
+				return
+			}
+			guard let stream = loadedStream else {
 				if !existingFiles.isEmpty {
 					logger.debug("Keeping existing file of \(track.title), as no Audio URL is available")
 					continue
@@ -249,6 +284,10 @@ public final class Offline {
 				// DASH streams have to be joined from their segments
 				try await stream.download(to: path)
 			} catch {
+				if Task.isCancelled {
+					logger.debug("--- Stopped Sync, as \(track.title) isn't needed anymore ---")
+					return
+				}
 				displayError(title: "Offline: Error while loading offline track", content: "Network error: \(error)")
 				continue
 			}
@@ -261,20 +300,16 @@ public final class Offline {
 			}
 			logger.debug("Finished Download of \(track.title)")
 			downloadedTrackIds.insert(track.id)
+			guard !syncScheduler.isOutdated else {
+				logger.debug("--- Stopped Sync, as something changed ---")
+				return
+			}
 		}
+		currentDownload = nil
 		task.track = nil
 		
 		await syncVideos(task: task)
-		
-		// Outro
-		if syncAgain {
-			syncAgain = false
-			logger.debug("Something changed. Restarting Sync")
-			await sync(task: task)
-		} else {
-			syncRunning = false
-			logger.debug("--- Finished Sync ---")
-		}
+		logger.debug("--- Finished Sync ---")
 	}
 	
 	private func syncVideos(task: DownloadTask) async {
@@ -293,10 +328,18 @@ public final class Offline {
 		}
 		
 		for (index, video) in plan.toDownload.enumerated() {
+			guard !syncScheduler.isOutdated else {
+				break
+			}
+			currentDownload = .video(id: video.id)
 			task.video = DownloadTask.Step(title: video.title, index: index + 1, count: plan.toDownload.count)
 			task.progress = nil
 			logger.debug("Downloading video \(video.title)")
-			guard let url = await video.videoUrl(session: session) else {
+			let loadedUrl = await video.videoUrl(session: session)
+			guard !syncScheduler.isOutdated else {
+				break
+			}
+			guard let url = loadedUrl else {
 				displayError(title: "Offline: Error while loading offline video", content: "Couldn't get Video URL for \(video.title)")
 				continue
 			}
@@ -309,7 +352,6 @@ public final class Offline {
 					task.progress = progress
 				}
 			} catch {
-				// E.g. by removing everything
 				if Task.isCancelled {
 					break
 				}
@@ -322,23 +364,6 @@ public final class Offline {
 		task.progress = nil
 	}
 	
-	private var syncTask: Task<Void, Never>?
-	
-	private func asyncSync() {
-		if syncRunning {
-			syncAgain = true // If Sync is requested while running, do another one afterwards
-			return
-		}
-		// Set before the task starts, so a second call in the meantime can't start another sync
-		syncRunning = true
-		
-		syncTask = Task {
-			let task = downloadStatus.startTask(title: "Offline Sync")
-			defer { downloadStatus.finishTask(task) }
-			await sync(task: task)
-		}
-	}
-	
 	// MARK: - All
 	
 	public func removeAll() {
@@ -347,7 +372,6 @@ public final class Offline {
 			logger.debug("Removing all \(tracks) tracks in \(albums) albums & \(playlists) playlists")
 		}
 		
-		syncTask?.cancel()
 		syncFavoriteTracksTask?.cancel()
 		syncPlaylistsTask?.cancel()
 		playlistsToSync = []
