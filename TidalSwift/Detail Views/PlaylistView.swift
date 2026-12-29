@@ -69,16 +69,12 @@ struct PlaylistView: View {
 											if favoritesState.contains(playlist: playlist) {
 												Task {
 													logger.debug("Remove from Favorites")
-													if await favoritesState.removePlaylist(playlistId: playlist.uuid) {
-														viewState.refreshCurrentView()
-													}
+													await favoritesState.removePlaylist(playlistId: playlist.uuid)
 												}
 											} else {
 												Task {
 													logger.debug("Add to Favorites")
-													if await favoritesState.addPlaylist(playlistId: playlist.uuid) {
-														viewState.refreshCurrentView()
-													}
+													await favoritesState.addPlaylist(playlistId: playlist.uuid)
 												}
 											}
 										} label: {

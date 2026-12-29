@@ -45,7 +45,7 @@ struct ArtistContextMenu: View {
 						Task {
 							logger.debug("Remove from Favorites")
 							if await favoritesState.removeArtist(artistId: artist.id) {
-								viewState.refreshCurrentView()
+								viewState.refreshCurrentView(ifShowing: .favoriteArtists)
 							}
 						}
 					} label: {

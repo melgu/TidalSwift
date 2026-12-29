@@ -673,7 +673,7 @@ final class TidalSwiftAppModel {
 		Task {
 			if await favoritesState.addTrack(trackId: trackId) {
 				offline.asyncSyncFavoriteTracks()
-				viewState.refreshCurrentView()
+				viewState.refreshCurrentView(ifShowing: .favoriteTracks)
 			}
 		}
 	}
@@ -684,7 +684,7 @@ final class TidalSwiftAppModel {
 		Task {
 			if await favoritesState.removeTrack(trackId: trackId) {
 				offline.asyncSyncFavoriteTracks()
-				viewState.refreshCurrentView()
+				viewState.refreshCurrentView(ifShowing: .favoriteTracks)
 			}
 		}
 	}
@@ -701,7 +701,7 @@ final class TidalSwiftAppModel {
 		let albumId = player.queueInfo.queue[player.queueInfo.currentIndex].album.id
 		Task {
 			if await favoritesState.addAlbum(albumId: albumId) {
-				viewState.refreshCurrentView()
+				viewState.refreshCurrentView(ifShowing: .favoriteAlbums)
 			}
 		}
 	}
@@ -711,7 +711,7 @@ final class TidalSwiftAppModel {
 		let albumId = player.queueInfo.queue[player.queueInfo.currentIndex].album.id
 		Task {
 			if await favoritesState.removeAlbum(albumId: albumId) {
-				viewState.refreshCurrentView()
+				viewState.refreshCurrentView(ifShowing: .favoriteAlbums)
 			}
 		}
 	}

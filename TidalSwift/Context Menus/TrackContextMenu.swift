@@ -82,7 +82,7 @@ struct TrackContextMenu: View {
 							logger.debug("Remove from Favorites")
 							if await favoritesState.removeTrack(trackId: track.id) {
 								offline.asyncSyncFavoriteTracks()
-								viewState.refreshCurrentView()
+								viewState.refreshCurrentView(ifShowing: .favoriteTracks)
 							}
 						}
 					} label: {
@@ -94,7 +94,7 @@ struct TrackContextMenu: View {
 							logger.debug("Add to Favorites")
 							if await favoritesState.addTrack(trackId: track.id) {
 								offline.asyncSyncFavoriteTracks()
-								viewState.refreshCurrentView()
+								viewState.refreshCurrentView(ifShowing: .favoriteTracks)
 							}
 						}
 					} label: {

@@ -70,7 +70,7 @@ struct AlbumContextMenu: View {
 						Task {
 							logger.debug("Remove from Favorites")
 							if await favoritesState.removeAlbum(albumId: album.id) {
-								viewState.refreshCurrentView()
+								viewState.refreshCurrentView(ifShowing: .favoriteAlbums)
 							}
 						}
 					} label: {

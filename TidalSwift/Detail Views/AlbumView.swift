@@ -86,16 +86,12 @@ struct AlbumView: View {
 											if favoritesState.contains(album: album) {
 												Task {
 													logger.debug("Remove from Favorites")
-													if await favoritesState.removeAlbum(albumId: album.id) {
-														viewState.refreshCurrentView()
-													}
+													await favoritesState.removeAlbum(albumId: album.id)
 												}
 											} else {
 												Task {
 													logger.debug("Add to Favorites")
-													if await favoritesState.addAlbum(albumId: album.id) {
-														viewState.refreshCurrentView()
-													}
+													await favoritesState.addAlbum(albumId: album.id)
 												}
 											}
 										} label: {

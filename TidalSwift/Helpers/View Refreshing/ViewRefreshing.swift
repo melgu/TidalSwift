@@ -60,6 +60,13 @@ extension ViewState {
 		}
 	}
 	
+	/// For changes that only one view has to load again, e.g. the favorite tracks after removing one
+	func refreshCurrentView(ifShowing viewType: ViewType) {
+		if stack.last?.viewType == viewType {
+			refreshCurrentView()
+		}
+	}
+	
 	// Only replaces if actually different
 	// Also replaces View in History
 	func replaceCurrentView(with view: TidalSwiftView) {

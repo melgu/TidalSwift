@@ -66,7 +66,7 @@ struct VideoContextMenu: View {
 						Task {
 							logger.debug("Remove from Favorites")
 							if await favoritesState.removeVideo(videoId: video.id) {
-								viewState.refreshCurrentView()
+								viewState.refreshCurrentView(ifShowing: .favoriteVideos)
 							}
 						}
 					} label: {

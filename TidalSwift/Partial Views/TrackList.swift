@@ -190,7 +190,7 @@ private struct VideoRow: View {
 							if favoritesState.contains(video: video) {
 								logger.debug("Remove video from Favorites")
 								if await favoritesState.removeVideo(videoId: video.id) {
-									viewState.refreshCurrentView()
+									viewState.refreshCurrentView(ifShowing: .favoriteVideos)
 								}
 							} else {
 								logger.debug("Add video to Favorites")
@@ -330,7 +330,7 @@ private struct TrackRow: View {
 							Task {
 								if await favoritesState.removeTrack(trackId: track.id) {
 									offline.asyncSyncFavoriteTracks()
-									viewState.refreshCurrentView()
+									viewState.refreshCurrentView(ifShowing: .favoriteTracks)
 								}
 							}
 						} else {
@@ -338,7 +338,7 @@ private struct TrackRow: View {
 							Task {
 								if await favoritesState.addTrack(trackId: track.id) {
 									offline.asyncSyncFavoriteTracks()
-									viewState.refreshCurrentView()
+									viewState.refreshCurrentView(ifShowing: .favoriteTracks)
 								}
 							}
 						}
