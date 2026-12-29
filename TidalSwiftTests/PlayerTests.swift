@@ -398,6 +398,16 @@ struct PlayerEndOfTrackTests {
 		#expect(nowPlaying.loadedTrackIds == [1])
 	}
 	
+	/// The player got stuck at the end of the track when the main thread was busy at that time
+	@Test func repeatsATrackWhileBusy() async {
+		player.playbackInfo.repeatState = .single
+		player.add(tracks: TestData.tracks(1), .now)
+		await wait(for: "the track") { nowPlaying.trackId == 1 }
+		usleep(900_000)
+		await wait(for: "the track to repeat") { nowPlaying.starts >= 5 }
+		player.clearQueue()
+	}
+	
 	@Test func resumesOnlyAPlayingTrack() async {
 		player.playbackInfo.repeatState = .single
 		player.add(tracks: TestData.tracks(1), .last)

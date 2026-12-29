@@ -251,10 +251,12 @@ class Player {
 	
 	func next() {
 		if playbackInfo.repeatState == .single {
-			seek(to: 0)
-			// The player stops at the end of a track
-			if playbackInfo.playing {
-				avPlayer.play()
+			let loadID = itemLoadID
+			seek(toSeconds: 0) { [weak self] in
+				// The player stops at the end of a track. Resumed before the seek is done, it can get stuck there.
+				if let self, loadID == self.itemLoadID, self.playbackInfo.playing {
+					self.avPlayer.play()
+				}
 			}
 			return
 		}
@@ -296,13 +298,18 @@ class Player {
 		seek(toSeconds: percentage * currentItem.duration.seconds)
 	}
 	
-	func seek(toSeconds seconds: Double) {
+	/// The completion is also called when another seek replaces this one, but not when seeking isn't possible
+	func seek(toSeconds seconds: Double, completion: (@MainActor () -> Void)? = nil) {
 		// While a new track loads, the current item is still the previous one, or its duration is unknown
 		guard playbackInfo.seekable else {
 			return
 		}
 		// Without zero tolerance, the audio can land off the reported time, which offsets the synced lyrics
-		avPlayer.seek(to: CMTime(seconds: seconds, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
+		avPlayer.seek(to: CMTime(seconds: seconds, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero) { _ in
+			Task { @MainActor in
+				completion?()
+			}
+		}
 		nowPlaying.update(playing: playbackInfo.playing, elapsed: seconds)
 	}
 	
@@ -415,6 +422,10 @@ class Player {
 	
 	@objc private func playerDidFinishPlaying(sender: Notification) {
 //		print("Song finished playing")
+		// An item that played was ready, even if a busy main thread hasn't heard of it yet
+		if !isFetchingStream {
+			playbackInfo.seekable = true
+		}
 		next()
 	}
 	
