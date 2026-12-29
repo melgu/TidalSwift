@@ -188,10 +188,6 @@ final class TidalSwiftAppModel {
 	}
 	
 	private func startup() {
-		offline.uiRefreshFunc = { [weak self] in
-			self?.viewState.refreshCurrentView()
-		}
-		
 		let loggedIn = session.loadSession()
 		logger.debug("Login Succesful: \(loggedIn)")
 		loginInfo.showModal = !loggedIn

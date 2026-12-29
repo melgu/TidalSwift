@@ -18,7 +18,7 @@ private func displayError(title: String, content: String) {
 
 // MARK: - Offline
 
-/// Observable only to be injected into the environment, views observe the DB
+/// Views observe the DB and the downloaded tracks through it
 @Observable
 public final class Offline {
 	@ObservationIgnored private unowned let session: Session
@@ -26,8 +26,6 @@ public final class Offline {
 	@ObservationIgnored private let mainPath = "TidalSwift Offline Library"
 	/// Separate from the tracks, so the track sync doesn't treat video files as leftover tracks and delete them. Files are named "<video ID>.mp4".
 	private var videosPath: String { "\(mainPath)/Videos" }
-	@ObservationIgnored @MainActor
-	public var uiRefreshFunc: () -> Void = {}
 	
 	@ObservationIgnored @AppStorage("SaveFavoritesOffline") public var saveFavoritesOffline = false
 	@ObservationIgnored @AppStorage("offlinePreferDolbyAtmos") public private(set) var preferDolbyAtmos = false
@@ -101,21 +99,21 @@ public final class Offline {
 	public func numberOfOfflineTracks() async -> Int {
 		db.tracks.count
 	}
-	public func allOfflineTracks() async -> [Track] {
-		Array(db.tracks)
+	public func allOfflineTracks() -> Set<Track> {
+		db.tracks
 	}
 	
 	public func numberOfOfflineAlbums() async -> Int {
 		db.albums.count
 	}
-	public func allOfflineAlbums() async -> [Album] {
+	public func allOfflineAlbums() -> [Album] {
 		db.albums
 	}
 	
 	public func numberOfOfflinePlaylists() async -> Int {
 		db.playlists.count
 	}
-	public func allOfflinePlaylists() async -> [Playlist] {
+	public func allOfflinePlaylists() -> [Playlist] {
 		db.playlists
 	}
 	
@@ -140,15 +138,8 @@ public final class Offline {
 		}
 	}
 	
-	private func loadOfflineTrackIds() -> [Int]? {
-		localFilesByTrackId().map { Array($0.keys) }
-	}
-	
-	private var offlineTrackIdsCache: [Int]?
-	private var offlineTrackIdsCacheIntact = false
-	private func invalidateOfflineTrackIdsCache() {
-		offlineTrackIdsCacheIntact = false
-	}
+	/// IDs of the tracks with a file on disk. Kept up to date by the sync, so views showing it update with every download.
+	private var downloadedTrackIds: Set<Int> = []
 	
 	/// Video files on disk by video ID
 	private func localVideoFilesByVideoId() -> [Int: URL]? {
@@ -170,17 +161,9 @@ public final class Offline {
 		}
 	}
 	
-	public func offlineTrackIds() -> [Int]? {
-		if !offlineTrackIdsCacheIntact {
-			offlineTrackIdsCache = loadOfflineTrackIds()
-			offlineTrackIdsCacheIntact = true
-		}
-		let ids = offlineTrackIdsCache
-		return ids
-	}
-	
+	/// Whether the track is downloaded already
 	public func isTrackOffline(track: Track) -> Bool {
-		offlineTrackIds()?.contains(track.id) ?? false
+		downloadedTrackIds.contains(track.id)
 	}
 	
 	// MARK: - Sync
@@ -201,6 +184,8 @@ public final class Offline {
 			syncRunning = false
 			return
 		}
+		// The files can have changed outside of the app
+		downloadedTrackIds = Set(localFiles.keys)
 		logger.debug("DB IDs: \(dbTracks.map { $0.id })")
 		logger.debug("Track IDs: \(Array(localFiles.keys))")
 		
@@ -219,13 +204,12 @@ public final class Offline {
 					for file in files {
 						try FileManager.default.removeItem(at: file)
 					}
+					downloadedTrackIds.remove(trackId)
 					logger.debug("Removed \(trackId)")
 				} catch {
 					displayError(title: "Offline: Error while removing offline track", content: "Error: \(error)")
 				}
 			}
-			invalidateOfflineTrackIdsCache()
-			uiRefreshFunc()
 		}
 		
 		for file in plan.leftoverFiles {
@@ -276,8 +260,7 @@ public final class Offline {
 				}
 			}
 			logger.debug("Finished Download of \(track.title)")
-			invalidateOfflineTrackIdsCache()
-			uiRefreshFunc()
+			downloadedTrackIds.insert(track.id)
 		}
 		task.track = nil
 		
@@ -334,7 +317,6 @@ public final class Offline {
 				continue
 			}
 			logger.debug("Finished Download of video \(video.title)")
-			uiRefreshFunc()
 		}
 		task.video = nil
 		task.progress = nil

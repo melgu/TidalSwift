@@ -226,7 +226,6 @@ private struct TrackRow: View {
 	@Environment(QueueInfo.self) private var queueInfo
 	@Environment(Offline.self) private var offline
 	@Environment(FavoritesState.self) private var favoritesState
-	@State private var isOffline: Bool = false
 	
 	init(track: Track, showCover: Bool = false, showArtist: Bool, showAlbum: Bool,
 		 trackNumber: Int? = nil, session: Session) {
@@ -306,7 +305,7 @@ private struct TrackRow: View {
 				Group {
 					Text(secondsToHoursMinutesSecondsString(seconds: track.duration))
 					Spacer()
-					if isOffline {
+					if offline.isTrackOffline(track: track) {
 						Image(systemName: "arrow.down.circle.fill")
 							.secondaryIconColor()
 					}
@@ -352,9 +351,6 @@ private struct TrackRow: View {
 				}
 			}
 		.foregroundStyle(track.isPlayable ? .primary : .secondary)
-		.task(id: track.id) {
-			isOffline = offline.isTrackOffline(track: track)
-		}
 	}
 		.lineLimit(1)
 		.frame(height: showCover ? 30 : 16) // Values tested "by hand"

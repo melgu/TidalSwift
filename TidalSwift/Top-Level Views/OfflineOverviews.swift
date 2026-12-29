@@ -15,6 +15,7 @@ struct OfflinePlaylistsView: View {
 	
 	@Environment(ViewState.self) private var viewState
 	@Environment(SortingState.self) private var sortingState
+	@Environment(Offline.self) private var offline
 	
 	var body: some View {
 		@Bindable var sortingState = sortingState
@@ -50,6 +51,9 @@ struct OfflinePlaylistsView: View {
 			}
 			.padding(.horizontal)
 		}
+		.onChange(of: offline.allOfflinePlaylists()) {
+			viewState.refreshCurrentView()
+		}
 	}
 }
 
@@ -59,6 +63,7 @@ struct OfflineAlbumsView: View {
 	
 	@Environment(ViewState.self) private var viewState
 	@Environment(SortingState.self) private var sortingState
+	@Environment(Offline.self) private var offline
 	
 	var body: some View {
 		@Bindable var sortingState = sortingState
@@ -93,6 +98,9 @@ struct OfflineAlbumsView: View {
 			}
 			.padding(.horizontal)
 		}
+		.onChange(of: offline.allOfflineAlbums()) {
+			viewState.refreshCurrentView()
+		}
 	}
 }
 
@@ -102,6 +110,7 @@ struct OfflineTracksView: View {
 	
 	@Environment(ViewState.self) private var viewState
 	@Environment(SortingState.self) private var sortingState
+	@Environment(Offline.self) private var offline
 	
 	var body: some View {
 		@Bindable var sortingState = sortingState
@@ -141,6 +150,9 @@ struct OfflineTracksView: View {
 				Spacer(minLength: 0)
 			}
 		}
+		.onChange(of: offline.allOfflineTracks()) {
+			viewState.refreshCurrentView()
+		}
 	}
 }
 
@@ -150,6 +162,7 @@ struct OfflineVideosView: View {
 	
 	@Environment(ViewState.self) private var viewState
 	@Environment(SortingState.self) private var sortingState
+	@Environment(Offline.self) private var offline
 	
 	var body: some View {
 		@Bindable var sortingState = sortingState
@@ -183,6 +196,9 @@ struct OfflineVideosView: View {
 				Spacer(minLength: 0)
 			}
 			.padding(.horizontal)
+		}
+		.onChange(of: offline.allOfflineVideos()) {
+			viewState.refreshCurrentView()
 		}
 	}
 }

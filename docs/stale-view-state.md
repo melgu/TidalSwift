@@ -1,6 +1,6 @@
 # Stale View State
 
-Several views copy offline or favorite state into `@State` once, in `.task` or `.onAppear`, and never update it. Found October 2026 by reading the code. Not reproduced in the app, and nothing fixed yet beyond the cases below.
+Several views copy offline or favorite state into `@State` once, in `.task` or `.onAppear`, and never update it. Found October 2026 by reading the code. Only the offline state of tracks was reproduced in the app, and nothing is fixed yet beyond the cases below.
 
 ## Background
 
@@ -11,13 +11,9 @@ Two things make a one-time copy go stale:
 
 Already fixed by reading the observable `OfflineDB` directly in a computed property: the offline state of albums and playlists in their context menus and grid items. Videos did it that way from the start.
 
+The offline state of tracks is fixed as well. For tracks, offline means the file is downloaded, so the rows read `Offline.isTrackOffline(track:)`, which uses an observable set of downloaded track IDs the sync keeps up to date. This replaced refreshing the whole current view after every download, which didn't update the rows anyway.
+
 ## Open cases
-
-### Offline state of tracks
-
-`TrackList.swift` loads `isOffline` once via `offline.isTrackOffline(track:)`. For tracks, offline means the file is downloaded, which happens later in the sync. After a sync, `uiRefreshFunc` refreshes the current view, but existing rows keep their stale value. A freshly downloaded track probably shows no cloud until the view is recreated.
-
-Fix: make the set of downloaded track IDs observable and read it in the row. `offlineTrackIds()` currently fills its cache lazily on read, which mustn't happen during a view update, so it would need to be loaded eagerly (at startup and after each sync) instead.
 
 ### Favorites
 
