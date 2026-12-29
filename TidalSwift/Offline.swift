@@ -458,6 +458,10 @@ public final class Offline {
 		guard let tracks = await session.albumTracks(albumId: album.id) else {
 			return
 		}
+		// Added again while loading
+		guard !db.albums.contains(album) else {
+			return
+		}
 		db.add(album)
 		db.setTracks(for: album, to: tracks)
 		asyncSync()
