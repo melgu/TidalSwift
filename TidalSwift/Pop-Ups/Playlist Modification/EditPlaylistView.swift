@@ -15,6 +15,7 @@ private let logger = Logger(category: "EditPlaylistView")
 struct EditPlaylistView: View {
 	let session: Session
 	@Environment(Offline.self) private var offline
+	@Environment(\.handleError) private var handleError
 	
 	let playlistEditingValues: PlaylistEditingValues
 	let viewState: ViewState
@@ -50,13 +51,13 @@ struct EditPlaylistView: View {
 					}
 					Button {
 						logger.debug("Rename \(playlist.title)")
-						Task {
-							let success = await playlist.edit(title: playlistTitle, description: playlistDescription, session: session)
-							if success {
-								await offline.remove(playlist: playlist)
-								playlistEditingValues.showEditModal = false
-								viewState.refreshCurrentView()
+						handleError.task {
+							guard await playlist.edit(title: playlistTitle, description: playlistDescription, session: session) else {
+								throw ActionError.editingPlaylist(title: playlist.title)
 							}
+							await offline.remove(playlist: playlist)
+							playlistEditingValues.showEditModal = false
+							viewState.refreshCurrentView()
 						}
 					} label: {
 						Text("Rename")

@@ -89,12 +89,11 @@ struct AlbumContextMenu: View {
 				}
 				if album.streamReady ?? false {
 					Button {
-						Task {
+						handleError.task {
 							logger.debug("Add \(album.title) to Playlist")
-							if let tracks = await session.albumTracks(albumId: album.id) {
-								playlistEditingValues.set(tracks: tracks)
-								playlistEditingValues.showAddTracksModal = true
-							}
+							let tracks = try await session.albumTracks(albumId: album.id).orThrow(.loading(title: album.title))
+							playlistEditingValues.set(tracks: tracks)
+							playlistEditingValues.showAddTracksModal = true
 						}
 					} label: {
 						Text("Add to Playlist …")
@@ -112,9 +111,9 @@ struct AlbumContextMenu: View {
 							}
 						} else {
 							Button {
-								Task {
+								handleError.task {
 									logger.debug("Add to Offline")
-									await offline.add(album: album)
+									try await offline.add(album: album)
 								}
 							} label: {
 								Text("Add to Offline")
@@ -122,9 +121,9 @@ struct AlbumContextMenu: View {
 						}
 						
 						Button {
-							Task {
+							handleError.task {
 								logger.debug("Download")
-								await session.helpers.download.download(album: album, options: offline.downloadOptions)
+								try await session.helpers.download.download(album: album, options: offline.downloadOptions).throwFailures()
 							}
 						} label: {
 							Text("Download")

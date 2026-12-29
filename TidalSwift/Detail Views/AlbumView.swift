@@ -143,11 +143,11 @@ struct AlbumView: View {
 												await offline.remove(album: album)
 											}
 										} else {
-											Task {
+											handleError.task {
 												logger.debug("Add to Offline")
 												cloudPressed = true
-												await offline.add(album: album)
-												cloudPressed = false
+												defer { cloudPressed = false }
+												try await offline.add(album: album)
 											}
 										}
 									} label: {

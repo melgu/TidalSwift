@@ -36,20 +36,17 @@ extension ViewState {
 	
 	/// Moves a playlist or folder into a folder
 	/// - Parameter folderId: Nil for the root
-	@discardableResult
-	func move(_ item: PlaylistFolderItem, to folderId: String?) async -> Bool {
-		let success = switch item {
+	func move(_ item: PlaylistFolderItem, to folderId: String?) async throws {
+		let (title, success) = switch item {
 		case let .playlist(playlist, _, _):
-			await session.playlistFolders.move(playlists: [playlist.uuid], to: folderId)
+			(playlist.title, await session.playlistFolders.move(playlists: [playlist.uuid], to: folderId))
 		case let .folder(folder):
-			await session.playlistFolders.move(folderId: folder.id, to: folderId)
+			(folder.name, await session.playlistFolders.move(folderId: folder.id, to: folderId))
 		}
 		guard success else {
-			logger.error("Couldn't move into folder \(folderId ?? "root", privacy: .public)")
-			return false
+			throw ActionError.movingToFolder(title: title)
 		}
 		await playlistFoldersChanged()
-		return true
 	}
 	
 	/// Deletes a folder. Its playlists and folders move to the root.
@@ -71,7 +68,7 @@ extension ViewState {
 		}
 		if let folderId, !(await session.playlistFolders.move(playlists: [playlist.uuid], to: folderId)) {
 			// The playlist exists anyway, so it's shown at the root
-			logger.error("Couldn't move the new playlist into folder \(folderId, privacy: .public)")
+			handleError(ActionError.movingToFolder(title: title))
 		}
 		await playlistFoldersChanged()
 		return playlist

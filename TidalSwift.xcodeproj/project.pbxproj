@@ -25,7 +25,11 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				"Extensions/Array+Element.swift",
+				Helpers/ActionError.swift,
+				Helpers/DownloadFailure.swift,
+				Helpers/ErrorHandling.swift,
 				Helpers/Logger.swift,
+				Helpers/OfflineFailures.swift,
 				Helpers/OptimisticSet.swift,
 				Helpers/PlaybackInfo.swift,
 				Helpers/PlayerDependencies.swift,

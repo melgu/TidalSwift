@@ -19,55 +19,51 @@ struct MixContextMenu: View {
 	
 	@Environment(PlaylistEditingValues.self) private var playlistEditingValues
 	@Environment(Offline.self) private var offline
+	@Environment(\.handleError) private var handleError
 	
 	var body: some View {
 		Group {
 			Button {
-				Task {
-					if let tracks = await session.mixPlaylistTracks(mixId: mix.id) {
-						player.add(tracks: tracks, .now)
-					}
+				handleError.task {
+					let tracks = try await session.mixPlaylistTracks(mixId: mix.id).orThrow(.loading(title: mix.title))
+					player.add(tracks: tracks, .now)
 				}
 			} label: {
 				Text("Add Now")
 			}
 			Button {
-				Task {
-					if let tracks = await session.mixPlaylistTracks(mixId: mix.id) {
-						player.add(tracks: tracks, .next)
-					}
+				handleError.task {
+					let tracks = try await session.mixPlaylistTracks(mixId: mix.id).orThrow(.loading(title: mix.title))
+					player.add(tracks: tracks, .next)
 				}
 			} label: {
 				Text("Add Next")
 			}
 			Button {
-				Task {
-					if let tracks = await session.mixPlaylistTracks(mixId: mix.id) {
-						player.add(tracks: tracks, .last)
-					}
+				handleError.task {
+					let tracks = try await session.mixPlaylistTracks(mixId: mix.id).orThrow(.loading(title: mix.title))
+					player.add(tracks: tracks, .last)
 				}
 			} label: {
 				Text("Add Last")
 			}
 			Divider()
 			Button {
-				Task {
+				handleError.task {
 					logger.debug("Add \(mix.title) to Playlist")
-					if let tracks = await session.mixPlaylistTracks(mixId: mix.id) {
-						playlistEditingValues.set(tracks: tracks)
-						playlistEditingValues.showAddTracksModal = true
-					}
+					let tracks = try await session.mixPlaylistTracks(mixId: mix.id).orThrow(.loading(title: mix.title))
+					playlistEditingValues.set(tracks: tracks)
+					playlistEditingValues.showAddTracksModal = true
 				}
 			} label: {
 				Text("Add to Playlist …")
 			}
 			Divider()
 			Button {
-				Task {
+				handleError.task {
 					logger.debug("Download")
-					if let tracks = await session.mixPlaylistTracks(mixId: mix.id) {
-						await session.helpers.download.download(tracks: tracks, parentFolder: mix.title, options: offline.downloadOptions)
-					}
+					let tracks = try await session.mixPlaylistTracks(mixId: mix.id).orThrow(.loading(title: mix.title))
+					try await session.helpers.download.download(tracks: tracks, parentFolder: mix.title, options: offline.downloadOptions).throwFailures()
 				}
 			} label: {
 				Text("Download")

@@ -25,6 +25,8 @@ struct TrackList: View {
 	let session: Session
 	let player: Player
 	
+	@Environment(\.handleError) private var handleError
+	
 	init(tracks: [Track], showCover: Bool, showAlbumTrackNumber: Bool, showArtist: Bool, showAlbum: Bool, playlist: Playlist?, session: Session, player: Player) {
 		self.init(
 			items: tracks.map(PlaylistItem.track), showCover: showCover, showAlbumTrackNumber: showAlbumTrackNumber,
@@ -91,8 +93,8 @@ struct TrackList: View {
 		guard video.streamReady else { return }
 		logger.debug("Video \(video.id) \(video.title)")
 		#if canImport(AppKit)
-		Task {
-			await player.play(video: video)
+		handleError.task {
+			try await player.play(video: video)
 		}
 		#endif
 	}

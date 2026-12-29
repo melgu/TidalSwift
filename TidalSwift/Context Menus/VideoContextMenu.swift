@@ -35,8 +35,8 @@ struct VideoContextMenu: View {
 			if video.streamReady {
 				Button {
 					#if canImport(AppKit)
-					Task {
-						await player.play(video: video)
+					handleError.task {
+						try await player.play(video: video)
 					}
 					#else
 					logger.debug("Coming soon")
@@ -122,10 +122,9 @@ struct VideoContextMenu: View {
 						}
 					}
 					Button {
-						Task {
+						handleError.task {
 							logger.debug("Download")
-							// The library logs errors
-							_ = try? await session.helpers.download.download(video: video, options: offline.downloadOptions)
+							try await session.helpers.download.downloadNamingFailure(video: video, options: offline.downloadOptions)
 						}
 					} label: {
 						Text("Download")

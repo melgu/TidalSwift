@@ -120,9 +120,9 @@ struct PlaylistView: View {
 										await offline.remove(playlist: playlist)
 									}
 								} else {
-									Task {
+									handleError.task {
 										logger.debug("Add to Offline")
-										await offline.add(playlist: playlist)
+										try await offline.add(playlist: playlist)
 									}
 								}
 							} label: {

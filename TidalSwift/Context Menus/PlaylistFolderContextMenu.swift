@@ -35,6 +35,7 @@ struct MoveToFolderMenu: View {
 	let item: PlaylistFolderItem
 	
 	@Environment(ViewState.self) private var viewState
+	@Environment(\.handleError) private var handleError
 	@Environment(PlaylistEditingValues.self) private var playlistEditingValues
 	
 	/// The folder the item is in now, `.some(nil)` at the root
@@ -74,8 +75,8 @@ struct MoveToFolderMenu: View {
 	}
 	
 	private func move(to folderId: String?) {
-		Task {
-			await viewState.move(item, to: folderId)
+		handleError.task {
+			try await viewState.move(item, to: folderId)
 		}
 	}
 }

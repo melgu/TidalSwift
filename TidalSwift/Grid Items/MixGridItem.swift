@@ -18,6 +18,7 @@ struct MixGridItem: View {
 	let player: Player
 	
 	@Environment(ViewState.self) private var viewState
+	@Environment(\.handleError) private var handleError
 	
 	var body: some View {
 		VStack {
@@ -54,10 +55,9 @@ struct MixGridItem: View {
 	
 	private func play() {
 		logger.debug("Second Click. \(mix.title)")
-		Task {
-			if let tracks = await session.mixPlaylistTracks(mixId: mix.id) {
-				player.add(tracks: tracks, .now)
-			}
+		handleError.task {
+			let tracks = try await session.mixPlaylistTracks(mixId: mix.id).orThrow(.loading(title: mix.title))
+			player.add(tracks: tracks, .now)
 		}
 	}
 }

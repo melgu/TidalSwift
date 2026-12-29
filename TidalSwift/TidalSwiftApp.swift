@@ -151,8 +151,14 @@ final class TidalSwiftAppModel {
 	var confirmsLogout = false
 	var confirmsOfflineRemoval = false
 	
-	/// Set by the main window, which shows the errors of the menu items
-	@ObservationIgnored var handleError = EnvironmentValues().handleError
+	/// Set by the main window, which shows the errors of the menu items and of everything that isn't started from a view
+	@ObservationIgnored var handleError = EnvironmentValues().handleError {
+		didSet {
+			offline.handleError = handleError
+			player.handleError = handleError
+			viewState.handleError = handleError
+		}
+	}
 	
 	// The offline settings are stored with AppStorage, which isn't observable, so the menus read these copies
 	private(set) var offlineAudioQuality: AudioQuality
@@ -579,6 +585,9 @@ final class TidalSwiftAppModel {
 				}
 			} catch {
 				logger.error("Checking for updates failed: \(String(describing: error))")
+				if showNoUpdatesAlert {
+					handleError(ActionError.checkingForUpdates)
+				}
 			}
 		}
 	}
@@ -587,8 +596,8 @@ final class TidalSwiftAppModel {
 	func downloadTrack() {
 		guard hasCurrentTrack else { return }
 		let track = player.queueInfo.queue[player.queueInfo.currentIndex]
-		Task { [self] in
-			try? await session.helpers.download.download(track: track, options: offline.downloadOptions)
+		handleError.task { [self] in
+			try await session.helpers.download.downloadNamingFailure(track: track, options: offline.downloadOptions)
 		}
 	}
 	
@@ -727,8 +736,8 @@ final class TidalSwiftAppModel {
 	func accountInfo() {
 		#if canImport(AppKit)
 		guard let userId = session.userId else { return }
-		Task {
-			guard let user = await session.user(userId: userId) else { return }
+		handleError.task { [self] in
+			let user = try await session.user(userId: userId).orThrow(.loadingAccount)
 			let controller = ResizableWindowControllerFactory.create(rootView:
 				AccountInfoView(session: session)
 					.environment(viewState)
@@ -748,6 +757,7 @@ final class TidalSwiftAppModel {
 				try await session.refreshAccessToken()
 			} catch {
 				logger.error("Refresh Access Token failed. Error: \(String(describing: error))")
+				handleError(ActionError.refreshingAccessToken)
 			}
 		}
 	}

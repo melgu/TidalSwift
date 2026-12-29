@@ -37,15 +37,19 @@ struct ContentView: View {
 			})
 			.background(EmptyView().sheet(isPresented: $playlistEditingValues.showAddTracksModal) {
 				AddToPlaylistView(session: session, playlistEditingValues: playlistEditingValues, viewState: viewState)
+					.alertErrorHandling()
 			})
 			.background(EmptyView().sheet(isPresented: $playlistEditingValues.showRemoveTracksModal) {
 				RemoveFromPlaylistView(session: session, playlistEditingValues: playlistEditingValues, viewState: viewState)
+					.alertErrorHandling()
 			})
 			.background(EmptyView().sheet(isPresented: $playlistEditingValues.showDeleteModal) {
 				DeletePlaylistView(session: session, playlistEditingValues: playlistEditingValues, viewState: viewState)
+					.alertErrorHandling()
 			})
 			.background(EmptyView().sheet(isPresented: $playlistEditingValues.showEditModal) {
 				EditPlaylistView(session: session, playlistEditingValues: playlistEditingValues, viewState: viewState)
+					.alertErrorHandling()
 			})
 			.background(EmptyView().sheet(item: $playlistEditingValues.folderSheet) { sheet in
 				PlaylistFolderSheetView(sheet: sheet, playlistEditingValues: playlistEditingValues, viewState: viewState)

@@ -8,9 +8,6 @@
 
 import SwiftUI
 import TidalSwiftLib
-import OSLog
-
-private let logger = Logger(category: "TidalLinks")
 
 extension URL {
 	/// Tidal's sharing page for an item URL, which lets the recipient pick their music service
@@ -36,39 +33,33 @@ extension ViewState {
 	
 	/// Opens the view for a link. Tracks open their album, videos play in a window of their own.
 	func open(_ link: TidalLink) {
-		Task {
-			if await !push(link) {
-				logger.error("Couldn't load \(String(describing: link))")
-				#if canImport(AppKit)
-				NSSound.beep()
-				#endif
-			}
+		handleError.task { [self] in
+			try await push(link)
 		}
 	}
 	
-	private func push(_ link: TidalLink) async -> Bool {
+	private func push(_ link: TidalLink) async throws {
 		switch link {
 		case .track(let id):
-			guard let track = await session.track(trackId: id) else { return false }
+			let track = try await session.track(trackId: id).orThrow(.openingLink)
 			push(album: track.album)
 		case .album(let id):
-			guard let album = await session.album(albumId: id) else { return false }
+			let album = try await session.album(albumId: id).orThrow(.openingLink)
 			push(album: album)
 		case .artist(let id):
-			guard let artist = await session.artist(artistId: id) else { return false }
+			let artist = try await session.artist(artistId: id).orThrow(.openingLink)
 			push(artist: artist)
 		case .playlist(let uuid):
-			guard let playlist = await session.playlist(playlistId: uuid) else { return false }
+			let playlist = try await session.playlist(playlistId: uuid).orThrow(.openingLink)
 			push(playlist: playlist)
 		case .video(let id):
 			#if canImport(AppKit)
 			// There's no view for a single video, so it plays like on a double click
-			guard let video = await session.video(videoId: id) else { return false }
-			return await player.play(video: video)
+			let video = try await session.video(videoId: id).orThrow(.openingLink)
+			try await player.play(video: video)
 			#else
-			return false
+			throw ActionError.openingLink
 			#endif
 		}
-		return true
 	}
 }

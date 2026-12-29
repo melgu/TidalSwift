@@ -120,6 +120,19 @@ final class FakeVideoScreen: VideoScreen {
 	}
 }
 
+/// Records errors, instead of showing them
+final class RecordedErrors {
+	private(set) var all: [ActionError] = []
+	
+	func record(_ error: Error) {
+		if let error = error as? ActionError {
+			all.append(error)
+		} else {
+			Issue.record("Unexpected error: \(error)")
+		}
+	}
+}
+
 /// Waits for something that happens asynchronously. Records an issue if it doesn't.
 func wait(
 	for description: Comment,

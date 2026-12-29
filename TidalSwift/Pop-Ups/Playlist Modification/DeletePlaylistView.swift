@@ -15,6 +15,7 @@ private let logger = Logger(category: "DeletePlaylistView")
 struct DeletePlaylistView: View {
 	let session: Session
 	@Environment(Offline.self) private var offline
+	@Environment(\.handleError) private var handleError
 	
 	let playlistEditingValues: PlaylistEditingValues
 	let viewState: ViewState
@@ -32,14 +33,14 @@ struct DeletePlaylistView: View {
 						Text("Cancel")
 					}
 					Button {
-						Task {
+						handleError.task {
 							logger.debug("Delete \(playlist.title)")
-							let success = await playlist.delete(session: session)
-							if success {
-								await offline.remove(playlist: playlist)
-								playlistEditingValues.showDeleteModal = false
-								viewState.refreshCurrentView()
+							guard await playlist.delete(session: session) else {
+								throw ActionError.deletingPlaylist(title: playlist.title)
 							}
+							await offline.remove(playlist: playlist)
+							playlistEditingValues.showDeleteModal = false
+							viewState.refreshCurrentView()
 						}
 					} label: {
 						Text("Delete")

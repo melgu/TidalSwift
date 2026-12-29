@@ -18,6 +18,8 @@ final class ViewState {
 	let offline: Offline
 	/// Plays videos opened by a link
 	@ObservationIgnored let player: Player
+	/// Set by the app model, for what isn't started from a view
+	@ObservationIgnored var handleError = EnvironmentValues().handleError
 	@ObservationIgnored var cache: ViewCache { didSet { cacheHasUnsavedChanges = true } }
 	
 	@ObservationIgnored var searchTerm: String = ""

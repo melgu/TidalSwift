@@ -16,6 +16,7 @@ struct VideoGridItem: View {
 	let player: Player
 	
 	@Environment(Offline.self) private var offline
+	@Environment(\.handleError) private var handleError
 	
 	private var isOffline: Bool {
 		offline.isVideoOffline(video: video)
@@ -84,8 +85,8 @@ struct VideoGridItem: View {
 	
 	#if canImport(AppKit)
 	private func play() {
-		Task {
-			await player.play(video: video)
+		handleError.task {
+			try await player.play(video: video)
 		}
 	}
 	#endif

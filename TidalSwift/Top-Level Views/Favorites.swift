@@ -239,7 +239,7 @@ struct FavoriteTracks: View {
 						Button {
 							logger.debug("\(saveFavoritesOffline ? "Remove from Offline" : "Add to Offline")")
 							saveFavoritesOffline.toggle()
-							offline.asyncSyncFavoriteTracks()
+							offline.asyncSyncFavoriteTracks(reportsErrors: true)
 						} label: {
 							Image(systemName: saveFavoritesOffline ? "arrow.down.circle.fill" : "arrow.down.circle")
 								.resizable()

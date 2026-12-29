@@ -24,6 +24,8 @@ class Player {
 	@ObservationIgnored private let nowPlaying: NowPlayingCenter
 	/// Nil where videos can't be played yet
 	private let videoScreen: VideoScreen?
+	/// Set by the app model, for what fails later or on its own
+	@ObservationIgnored var handleError = EnvironmentValues().handleError
 	
 	@ObservationIgnored private var timeObserverToken: Any?
 	@ObservationIgnored private var lyricsTimeObserverToken: Any?
@@ -201,26 +203,24 @@ class Player {
 		startPlaying()
 	}
 	
-	/// Opens a video in place of the current one and pauses the music. Returns false if it can't be played.
-	@discardableResult
-	func play(video: Video) async -> Bool {
+	/// Opens a video in place of the current one and pauses the music. Throws if it can't be played.
+	func play(video: Video) async throws {
 		logger.debug("Play Video: \(video.title)")
 		guard let videoScreen else {
-			return false
+			throw ActionError.playingVideo(title: video.title)
 		}
 		videoLoadID += 1
 		let loadID = videoLoadID
-		guard let url = await source.playbackUrl(for: video) else {
-			logger.error("No URL to play video \(video.id)")
-			return false
-		}
+		let url = await source.playbackUrl(for: video)
 		// Something else was started while this one was loading
 		guard loadID == videoLoadID else {
-			return true
+			return
+		}
+		guard let url else {
+			throw ActionError.playingVideo(title: video.title)
 		}
 		pause()
 		videoScreen.show(url, title: "\(video.title) - \(video.artists.formArtistString())", volume: playbackInfo.volume)
-		return true
 	}
 	
 	private func startPlaying() {
@@ -374,6 +374,7 @@ class Player {
 			failedItems += 1
 			if failedItems >= queueInfo.queue.count {
 				clearQueue()
+				handleError(ActionError.nothingPlayable)
 			} else {
 				moveToNext()
 			}
@@ -470,10 +471,9 @@ class Player {
 	}
 	
 	func add(playlist: Playlist, _ when: When) {
-		Task {
-			if let tracks = await source.tracks(of: playlist) {
-				add(tracks: tracks, when)
-			}
+		handleError.task { [self] in
+			let tracks = try await source.tracks(of: playlist).orThrow(.loading(title: playlist.title))
+			add(tracks: tracks, when)
 		}
 	}
 	
@@ -484,20 +484,21 @@ class Player {
 	}
 	
 	func add(album: Album, _ when: When) {
-		Task {
-			if let tracks = await source.tracks(of: album) {
-				add(tracks: tracks, when)
-			} else if when == .now {
-				clearQueue()
+		handleError.task { [self] in
+			guard let tracks = await source.tracks(of: album) else {
+				if when == .now {
+					clearQueue()
+				}
+				throw ActionError.loading(title: album.title)
 			}
+			add(tracks: tracks, when)
 		}
 	}
 	
 	func add(artist: Artist, _ when: When) {
-		Task {
-			if let tracks = await source.topTracks(of: artist) {
-				add(tracks: tracks, when)
-			}
+		handleError.task { [self] in
+			let tracks = try await source.topTracks(of: artist).orThrow(.loading(title: artist.name))
+			add(tracks: tracks, when)
 		}
 	}
 	

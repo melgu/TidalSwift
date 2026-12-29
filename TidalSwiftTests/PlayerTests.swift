@@ -37,6 +37,17 @@ struct PlayerTests {
 		}
 	}
 	
+	/// The errors shown to the user
+	private func recordErrors() -> RecordedErrors {
+		let errors = RecordedErrors()
+		player.handleError = ErrorAction { error in
+			MainActor.assumeIsolated {
+				errors.record(error)
+			}
+		}
+		return errors
+	}
+	
 	/// Gives something that must not happen the chance to
 	private func settle() async {
 		try? await Task.sleep(for: .milliseconds(100))
@@ -221,43 +232,43 @@ struct PlayerTests {
 	
 	// MARK: - Videos
 	
-	@Test func aVideoPausesTheMusic() async {
+	@Test func aVideoPausesTheMusic() async throws {
 		player.add(tracks: TestData.tracks(1), .now)
 		await waitUntilLoaded(1)
-		#expect(await player.play(video: TestData.video(10)))
+		try await player.play(video: TestData.video(10))
 		#expect(videoScreen.current == FakePlayerSource.url(ofVideo: 10))
 		#expect(!player.playbackInfo.playing)
 		#expect(!nowPlaying.isPlaying)
 	}
 	
-	@Test func aVideoAlsoPausesATrackThatIsStillLoading() async {
+	@Test func aVideoAlsoPausesATrackThatIsStillLoading() async throws {
 		source.blocked = [1]
 		player.add(tracks: TestData.tracks(1), .now)
-		await player.play(video: TestData.video(10))
+		try await player.play(video: TestData.video(10))
 		source.blocked = []
 		await waitUntilLoaded(1)
 		#expect(videoScreen.current != nil)
 		#expect(!nowPlaying.isPlaying)
 	}
 	
-	@Test func playingTheMusicClosesTheVideo() async {
+	@Test func playingTheMusicClosesTheVideo() async throws {
 		player.add(tracks: TestData.tracks(1, 2), .now)
 		await waitUntilLoaded(1)
 		
-		await player.play(video: TestData.video(10))
+		try await player.play(video: TestData.video(10))
 		player.play()
 		#expect(videoScreen.current == nil)
 		#expect(nowPlaying.isPlaying)
 		
-		await player.play(video: TestData.video(10))
+		try await player.play(video: TestData.video(10))
 		player.add(tracks: TestData.tracks(3), .now)
 		#expect(videoScreen.current == nil)
 	}
 	
-	@Test func changingThePausedQueueKeepsTheVideo() async {
+	@Test func changingThePausedQueueKeepsTheVideo() async throws {
 		player.add(tracks: TestData.tracks(1, 2), .now)
 		await waitUntilLoaded(1)
-		await player.play(video: TestData.video(10))
+		try await player.play(video: TestData.video(10))
 		player.next()
 		await waitUntilLoaded(2)
 		player.add(tracks: TestData.tracks(3), .last)
@@ -265,59 +276,84 @@ struct PlayerTests {
 		#expect(!player.playbackInfo.playing)
 	}
 	
-	@Test func onlyTheLastRequestedVideoOpens() async {
+	@Test func onlyTheLastRequestedVideoOpens() async throws {
 		source.blocked = [10]
-		let first = Task { await player.play(video: TestData.video(10)) }
+		let first = Task { try await player.play(video: TestData.video(10)) }
 		await settle()
-		await player.play(video: TestData.video(11))
+		try await player.play(video: TestData.video(11))
 		source.blocked = []
-		_ = await first.value
+		try await first.value
 		#expect(videoScreen.shown == [FakePlayerSource.url(ofVideo: 11)])
 	}
 	
-	@Test func aSlowVideoDoesNotInterruptMusicStartedAfterIt() async {
+	@Test func aSlowVideoDoesNotInterruptMusicStartedAfterIt() async throws {
 		source.blocked = [10]
-		let video = Task { await player.play(video: TestData.video(10)) }
+		let video = Task { try await player.play(video: TestData.video(10)) }
 		await settle()
 		player.add(tracks: TestData.tracks(1), .now)
 		await waitUntilLoaded(1)
 		source.blocked = []
-		_ = await video.value
+		try await video.value
 		#expect(videoScreen.shown.isEmpty)
 		#expect(player.playbackInfo.playing)
 	}
 	
-	@Test func theNextTrackDoesNotDropALoadingVideo() async {
+	@Test func theNextTrackDoesNotDropALoadingVideo() async throws {
 		player.add(tracks: TestData.tracks(1, 2), .now)
 		await waitUntilLoaded(1)
 		source.blocked = [10]
-		let video = Task { await player.play(video: TestData.video(10)) }
+		let video = Task { try await player.play(video: TestData.video(10)) }
 		await settle()
 		// As at the end of a track
 		player.next()
 		await waitUntilLoaded(2)
 		source.blocked = []
-		_ = await video.value
+		try await video.value
 		#expect(videoScreen.current != nil)
 		#expect(!player.playbackInfo.playing)
 	}
 	
-	@Test func anUnavailableVideoKeepsTheMusicPlaying() async {
+	@Test func anUnavailableVideoKeepsTheMusicPlaying() async throws {
 		source.unavailable = [10]
 		player.add(tracks: TestData.tracks(1), .now)
 		await waitUntilLoaded(1)
-		#expect(await !player.play(video: TestData.video(10)))
+		await #expect(throws: ActionError.playingVideo(title: "Video 10")) {
+			try await player.play(video: TestData.video(10))
+		}
 		#expect(player.playbackInfo.playing)
 	}
 	
 	// MARK: - Unavailable tracks
 	
+	@Test func doesNotThrowForAVideoThatWasReplaced() async throws {
+		source.blocked = [10]
+		source.unavailable = [10]
+		let first = Task { try await player.play(video: TestData.video(10)) }
+		await settle()
+		try await player.play(video: TestData.video(11))
+		source.blocked = []
+		try await first.value
+		#expect(videoScreen.shown == [FakePlayerSource.url(ofVideo: 11)])
+	}
+	
+	@Test func tellsWhenSomethingCannotBeLoaded() async {
+		let errors = recordErrors()
+		player.add(album: TestData.album(1), .last)
+		player.add(playlist: TestData.playlist("a"), .last)
+		player.add(artist: TestData.artist(1), .last)
+		await wait(for: "the errors") { errors.all.count == 3 }
+		#expect(Set(errors.all.map(\.localizedDescription)).count == 3)
+		#expect(errors.all.first == .loading(title: "Album 1"))
+	}
+	
 	@Test func skipsUnavailableTracks() async {
+		let errors = recordErrors()
 		source.unavailable = [1, 2]
 		player.add(tracks: TestData.tracks(1, 2, 3), .now)
 		await waitUntilLoaded(3)
 		#expect(currentId == 3)
 		#expect(player.playbackInfo.playing)
+		#expect(errors.all.isEmpty)
 	}
 	
 	@Test func skipsUnavailableTracksWhileRepeatingOne() async {
@@ -331,11 +367,13 @@ struct PlayerTests {
 	}
 	
 	@Test func stopsWhenNoTrackIsAvailable() async {
+		let errors = recordErrors()
 		source.unavailable = [1, 2, 3]
 		player.playbackInfo.repeatState = .all
 		player.add(tracks: TestData.tracks(1, 2, 3), .now, playAt: 1)
 		await wait(for: "the queue to be cleared") { queueIds.isEmpty }
 		#expect(source.requests == [2, 3, 1])
+		#expect(errors.all == [.nothingPlayable])
 		#expect(!player.playbackInfo.playing)
 	}
 	

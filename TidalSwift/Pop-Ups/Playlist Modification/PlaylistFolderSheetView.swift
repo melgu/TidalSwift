@@ -92,7 +92,11 @@ struct PlaylistFolderSheetView: View {
 			if let folder = await viewState.createFolder(name: trimmedName, in: parentId) {
 				if let moving {
 					// The folder exists anyway, so the sheet closes
-					await viewState.move(moving, to: folder.id)
+					do {
+						try await viewState.move(moving, to: folder.id)
+					} catch {
+						viewState.handleError(error)
+					}
 				}
 				success = true
 			} else {

@@ -125,21 +125,19 @@ struct TrackContextMenu: View {
 				Divider()
 				if track.isPlayable {
 					Button {
-						Task {
+						handleError.task {
 							logger.debug("Download")
-							// The library logs errors
-							_ = try? await session.helpers.download.download(track: track, options: offline.downloadOptions)
+							try await session.helpers.download.downloadNamingFailure(track: track, options: offline.downloadOptions)
 						}
 					} label: {
 						Text("Download")
 					}
 					Divider()
 					Button {
-						Task {
+						handleError.task {
 							logger.debug("Radio")
-							if let radioTracks = await track.radio(session: session) {
-								player.add(tracks: radioTracks, .now)
-							}
+							let radioTracks = try await track.radio(session: session).orThrow(.loading(title: "Radio of \(track.title)"))
+							player.add(tracks: radioTracks, .now)
 						}
 					} label: {
 						Text("Radio")

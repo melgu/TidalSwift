@@ -70,9 +70,9 @@ struct ArtistContextMenu: View {
 				Text("Offline")
 			}
 			Button {
-				Task {
+				handleError.task {
 					logger.debug("Download all Albums of \(artist.name)")
-					await session.helpers.download.downloadAllAlbums(from: artist, options: offline.downloadOptions)
+					try await session.helpers.download.downloadAllAlbums(from: artist, options: offline.downloadOptions).throwFailures()
 				}
 			} label: {
 				Text("Download all Albums")
@@ -80,11 +80,10 @@ struct ArtistContextMenu: View {
 			Divider()
 			Group {
 				Button {
-					Task {
+					handleError.task {
 						logger.debug("Radio")
-						if let radioTracks = await artist.radio(session: session) {
-							player.add(tracks: radioTracks, .now)
-						}
+						let radioTracks = try await artist.radio(session: session).orThrow(.loading(title: "Radio of \(artist.name)"))
+						player.add(tracks: radioTracks, .now)
 					}
 				} label: {
 					Text("Radio")

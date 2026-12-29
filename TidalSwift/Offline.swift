@@ -38,9 +38,14 @@ public final class Offline {
 	
 	@ObservationIgnored private let db = OfflineDB()
 	
+	/// Set by the app model. The syncs run on their own, so they have no window to show errors in.
+	@ObservationIgnored var handleError = EnvironmentValues().handleError
+	@ObservationIgnored private var failureLog: OfflineFailureLog
+	
 	public init(session: Session, downloadStatus: DownloadStatus) {
 		self.session = session
 		self.downloadStatus = downloadStatus
+		failureLog = OfflineFailureLog(known: Set(db.tracks.map(OfflineFailure.init) + db.allVideos.map(OfflineFailure.init)))
 		
 		// Older versions stored the audio quality in the library's config
 		if UserDefaults.standard.string(forKey: "offlineAudioQuality") == nil,
@@ -85,6 +90,7 @@ public final class Offline {
 	public func setAudioQuality(to audioQuality: AudioQuality) {
 		guard audioQuality != self.audioQuality else { return }
 		self.audioQuality = audioQuality
+		failureLog.forget()
 		asyncSync()
 	}
 	
@@ -92,6 +98,7 @@ public final class Offline {
 	public func setPreferDolbyAtmos(to preferDolbyAtmos: Bool) {
 		guard preferDolbyAtmos != self.preferDolbyAtmos else { return }
 		self.preferDolbyAtmos = preferDolbyAtmos
+		failureLog.forget()
 		asyncSync()
 	}
 	
@@ -194,6 +201,12 @@ public final class Offline {
 		syncScheduler.request(cancelling: !isCurrentDownloadNeeded)
 	}
 	
+	private func report(_ failures: [OfflineFailure], isFinished: Bool = true) {
+		if let error = failureLog.error(for: failures, isFinished: isFinished) {
+			handleError(error)
+		}
+	}
+	
 	private func sync() async {
 		let task = downloadStatus.startTask(title: "Offline Sync")
 		defer {
@@ -211,8 +224,11 @@ public final class Offline {
 		let dbTracks = Array(db.tracks)
 		guard let localFiles = localFilesByTrackId() else {
 			displayError(title: "Offline: Sync Error", content: "Couldn't load Tracks from Disk")
+			report([.library], isFinished: false)
 			return
 		}
+		// Only told once the sync is finished, as a stopped one is followed by another, which tries again
+		var failures: [OfflineFailure] = []
 		// The files can have changed outside of the app
 		downloadedTrackIds = Set(localFiles.keys)
 		logger.debug("DB IDs: \(dbTracks.map { $0.id })")
@@ -237,6 +253,7 @@ public final class Offline {
 					logger.debug("Removed \(trackId)")
 				} catch {
 					displayError(title: "Offline: Error while removing offline track", content: "Error: \(error)")
+					failures.append(.removal(fileName: String(trackId)))
 				}
 			}
 		}
@@ -247,6 +264,7 @@ public final class Offline {
 				try FileManager.default.removeItem(at: file)
 			} catch {
 				displayError(title: "Offline: Error while removing old offline file", content: "Error: \(error)")
+				failures.append(.removal(fileName: file.lastPathComponent))
 			}
 		}
 		
@@ -266,6 +284,7 @@ public final class Offline {
 					continue
 				}
 				displayError(title: "Offline: Error while loading offline track", content: "Couldn't get Audio URL for \(track.title)")
+				failures.append(OfflineFailure(track))
 				continue
 			}
 			// The Atmos stream can be unavailable, in which case the existing file can be what we'd download again
@@ -278,6 +297,7 @@ public final class Offline {
 			let name = OfflineTrackVariant.fileName(trackId: track.id, isDolbyAtmos: stream.isDolbyAtmos, audioQuality: audioQuality)
 			guard let path = buildPath(parentFolder: mainPath, name: name, pathExtension: pathExtension) else {
 				displayError(title: "Offline: Error while loading offline track", content: "Error while building path to: \(mainPath)/\(name).\(pathExtension)")
+				failures.append(OfflineFailure(track))
 				continue
 			}
 			do {
@@ -289,6 +309,7 @@ public final class Offline {
 					return
 				}
 				displayError(title: "Offline: Error while loading offline track", content: "Network error: \(error)")
+				failures.append(OfflineFailure(track))
 				continue
 			}
 			for file in existingFiles where file.standardizedFileURL != path.standardizedFileURL {
@@ -296,6 +317,7 @@ public final class Offline {
 					try FileManager.default.removeItem(at: file)
 				} catch {
 					displayError(title: "Offline: Error while removing old offline file", content: "Error: \(error)")
+					failures.append(.removal(fileName: file.lastPathComponent))
 				}
 			}
 			logger.debug("Finished Download of \(track.title)")
@@ -308,14 +330,21 @@ public final class Offline {
 		currentDownload = nil
 		task.track = nil
 		
-		await syncVideos(task: task)
+		failures += await syncVideos(task: task)
+		guard !syncScheduler.isOutdated else {
+			logger.debug("--- Stopped Sync, as something changed ---")
+			return
+		}
+		report(failures)
 		logger.debug("--- Finished Sync ---")
 	}
 	
-	private func syncVideos(task: DownloadTask) async {
+	/// Returns what failed
+	private func syncVideos(task: DownloadTask) async -> [OfflineFailure] {
 		guard let localFiles = localVideoFilesByVideoId() else {
-			return
+			return [.library]
 		}
+		var failures: [OfflineFailure] = []
 		let plan = OfflineVideoSyncPlan(videos: db.allVideos, files: localFiles)
 		
 		for file in plan.toRemove {
@@ -324,6 +353,7 @@ public final class Offline {
 				try FileManager.default.removeItem(at: file)
 			} catch {
 				displayError(title: "Offline: Error while removing offline video", content: "Error: \(error)")
+				failures.append(.removal(fileName: file.lastPathComponent))
 			}
 		}
 		
@@ -341,10 +371,12 @@ public final class Offline {
 			}
 			guard let url = loadedUrl else {
 				displayError(title: "Offline: Error while loading offline video", content: "Couldn't get Video URL for \(video.title)")
+				failures.append(OfflineFailure(video))
 				continue
 			}
 			guard let path = buildPath(parentFolder: videosPath, name: String(video.id), pathExtension: "mp4") else {
 				displayError(title: "Offline: Error while loading offline video", content: "Error while building path to: \(videosPath)/\(video.id).mp4")
+				failures.append(OfflineFailure(video))
 				continue
 			}
 			do {
@@ -356,12 +388,14 @@ public final class Offline {
 					break
 				}
 				displayError(title: "Offline: Error while loading offline video", content: "Error: \(error)")
+				failures.append(OfflineFailure(video))
 				continue
 			}
 			logger.debug("Finished Download of video \(video.title)")
 		}
 		task.video = nil
 		task.progress = nil
+		return failures
 	}
 	
 	// MARK: - All
@@ -387,6 +421,7 @@ public final class Offline {
 	
 	private var favTracksSyncRunning = false
 	private var favTracksSyncAgain = false
+	private var favTracksSyncReportsErrors = false
 	
 	private func syncFavoriteTracks() async {
 		// Preparations (e.g. setting favTracksSyncRunning) happen in asyncSyncFavoriteTracks func beforehand
@@ -398,6 +433,10 @@ public final class Offline {
 				tracks = favTracks.map { $0.item }
 			} else {
 				displayError(title: "Offline: Error while synchronizing Favorite Tracks", content: "")
+				if favTracksSyncReportsErrors {
+					handleError(ActionError.loadingFavoriteTracksForOffline)
+				}
+				favTracksSyncReportsErrors = false
 				favTracksSyncAgain = false
 				favTracksSyncRunning = false
 				return
@@ -418,6 +457,7 @@ public final class Offline {
 			await syncFavoriteTracks()
 		} else {
 			favTracksSyncRunning = false
+			favTracksSyncReportsErrors = false
 			asyncSync()
 		}
 	}
@@ -434,8 +474,12 @@ public final class Offline {
 		syncFavoriteTracksTask = Task { await syncFavoriteTracks() }
 	}
 	
+	/// - Parameter reportsErrors: For when the user turned it on or off, unlike the syncs that keep it up to date
 	@MainActor
-	public func asyncSyncFavoriteTracks() {
+	public func asyncSyncFavoriteTracks(reportsErrors: Bool = false) {
+		if reportsErrors {
+			favTracksSyncReportsErrors = true
+		}
 		Task { _asyncSyncFavoriteTracks() }
 	}
 	
@@ -450,14 +494,12 @@ public final class Offline {
 	}
 	
 	// Probably no need to do async, as it's only a single quick call to the Tidal API
-	public func add(album: Album) async {
+	public func add(album: Album) async throws {
 		if db.albums.contains(album) {
 			logger.error("Album \(album.title) is offline already. This suggests a bug.")
 			return
 		}
-		guard let tracks = await session.albumTracks(albumId: album.id) else {
-			return
-		}
+		let tracks = try await session.albumTracks(albumId: album.id).orThrow(.addingToOffline(title: album.title))
 		// Added again while loading
 		guard !db.albums.contains(album) else {
 			return
@@ -546,9 +588,22 @@ public final class Offline {
 		}
 	}
 	
-	public func add(playlist: Playlist) async {
+	/// Shows it as offline right away, and takes that back if its items can't be loaded
+	public func add(playlist: Playlist) async throws {
+		guard !db.playlists.contains(playlist) else {
+			return
+		}
 		db.add(playlist)
-		syncPlaylist(playlist)
+		guard let items = await session.playlistItems(playlistId: playlist.id) else {
+			db.remove(playlist)
+			throw ActionError.addingToOffline(title: playlist.title)
+		}
+		// Removed while loading
+		guard db.playlists.contains(playlist) else {
+			return
+		}
+		db.setItems(for: playlist, to: items)
+		asyncSync()
 	}
 	
 	public func remove(playlist: Playlist) async {
@@ -625,5 +680,15 @@ public final class Offline {
 			path.appendPathExtension(pathExtension)
 		}
 		return path
+	}
+}
+
+nonisolated private extension OfflineFailure {
+	init(_ track: Track) {
+		self = .track(id: track.id, title: track.title)
+	}
+	
+	init(_ video: Video) {
+		self = .video(id: video.id, title: video.title)
 	}
 }

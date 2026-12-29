@@ -85,12 +85,11 @@ struct PlaylistContextMenu: View {
 					}
 				}
 				Button {
-					Task {
+					handleError.task {
 						logger.debug("Add \(playlist.title) to Playlist")
-						if let items = await session.playlistItems(playlistId: playlist.uuid) {
-							playlistEditingValues.items = items
-							playlistEditingValues.showAddTracksModal = true
-						}
+						let items = try await session.playlistItems(playlistId: playlist.uuid).orThrow(.loading(title: playlist.title))
+						playlistEditingValues.items = items
+						playlistEditingValues.showAddTracksModal = true
 					}
 				} label: {
 					Text("Add to Playlist …")
@@ -110,9 +109,9 @@ struct PlaylistContextMenu: View {
 					}
 				} else {
 					Button {
-						Task {
+						handleError.task {
 							logger.debug("Add to Offline")
-							await offline.add(playlist: playlist)
+							try await offline.add(playlist: playlist)
 						}
 					} label: {
 						Text("Add to Offline")
@@ -120,9 +119,9 @@ struct PlaylistContextMenu: View {
 				}
 				
 				Button {
-					Task {
+					handleError.task {
 						logger.debug("Download")
-						await session.helpers.download.download(playlist: playlist, options: offline.downloadOptions)
+						try await session.helpers.download.download(playlist: playlist, options: offline.downloadOptions).throwFailures()
 					}
 				} label: {
 					Text("Download")

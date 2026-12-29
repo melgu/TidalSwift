@@ -15,6 +15,7 @@ private let logger = Logger(category: "AddToPlaylistView")
 struct AddToPlaylistView: View {
 	let session: Session
 	@Environment(Offline.self) private var offline
+	@Environment(\.handleError) private var handleError
 	
 	@State private var playlists: [Playlist]? = nil
 	@State private var loadingState: LoadingState = .loading
@@ -80,7 +81,7 @@ struct AddToPlaylistView: View {
 						Text("Cancel")
 					}
 					Button {
-						Task {
+						handleError.task {
 							logger.debug("Add to \(selectedPlaylist)")
 							guard !playlistEditingValues.items.isEmpty else {
 								logger.error("Tried to add nothing to a playlist")
@@ -94,23 +95,22 @@ struct AddToPlaylistView: View {
 									return
 								}
 								guard let playlist = await session.playlistEditing.create(title: newPlaylistName, description: newPlaylistDescription) else {
-									logger.error("Error creating Playlist")
-									return
+									throw ActionError.creatingPlaylist
 								}
 								playlistId = playlist.uuid
 								selectedPlaylist = playlistId
 							}
 							// Tidal takes video IDs here too
 							let ids = playlistEditingValues.items.map(\.mediaId)
-							let success = await session.playlistEditing.addTracks(ids, to: playlistId, duplicate: false)
-							if success {
-								if let playlist = await session.playlist(playlistId: playlistId) {
-									offline.syncPlaylist(playlist)
-									viewState.refreshCurrentView()
-									playlistEditingValues.showAddTracksModal = false
-								} else {
-									playlistEditingValues.showAddTracksModal = false
-								}
+							guard await session.playlistEditing.addTracks(ids, to: playlistId, duplicate: false) else {
+								throw ActionError.addingToPlaylist
+							}
+							if let playlist = await session.playlist(playlistId: playlistId) {
+								offline.syncPlaylist(playlist)
+								viewState.refreshCurrentView()
+								playlistEditingValues.showAddTracksModal = false
+							} else {
+								playlistEditingValues.showAddTracksModal = false
 							}
 						}
 					} label: {
